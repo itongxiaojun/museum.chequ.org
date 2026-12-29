@@ -1,0 +1,554 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,viewport-fit=cover"
+    />
+    <title>地球国家博物馆 · Earth Museum</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      :root {
+        --gold: #f5d69b;
+        --ink: #122d32;
+        --glass: rgba(11, 26, 30, 0.77);
+        font-family: "PingFang SC", "Microsoft YaHei", sans-serif;
+        color: #fff;
+      }
+      body {
+        margin: 0;
+        overflow: hidden;
+        background: #112a30;
+        user-select: none;
+      }
+      #view,
+      .shade {
+        position: fixed;
+        inset: 0;
+        touch-action: none;
+        width: 100%;
+        height: 100%;
+      }
+      #view {
+        cursor: grab;
+      }
+      #view:active {
+        cursor: grabbing;
+      }
+      .shade {
+        pointer-events: none;
+        background: linear-gradient(
+          #071315b5,
+          transparent 19%,
+          transparent 76%,
+          #071317a8
+        );
+      }
+      header,
+      footer,
+      .row,
+      button,
+      .brand {
+        display: flex;
+        align-items: center;
+      }
+      header,
+      footer {
+        position: fixed;
+        left: 3vw;
+        right: 3vw;
+        justify-content: space-between;
+        pointer-events: none;
+      }
+      header {
+        top: 28px;
+      }
+      footer {
+        bottom: 28px;
+      }
+      button {
+        font: inherit;
+        font-size: 14px;
+        letter-spacing: 0.06em;
+        gap: 8px;
+        cursor: pointer;
+        justify-content: center;
+        color: inherit;
+        border: 0;
+        padding: 0;
+        background: none;
+        touch-action: manipulation;
+        pointer-events: auto;
+      }
+      button:hover {
+        filter: brightness(1.14);
+        color: var(--gold);
+      }
+      svg {
+        width: 20px;
+        height: 20px;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 1.65;
+        stroke-linejoin: round;
+        stroke-linecap: round;
+        flex: none;
+      }
+      .brand {
+        gap: 13px;
+        text-shadow: 0 2px 8px #0008;
+      }
+      .brand svg {
+        width: 48px;
+        height: 48px;
+        color: var(--gold);
+        stroke-width: 1;
+      }
+      .brand strong {
+        font:
+          600 23px "Songti SC",
+          serif;
+        letter-spacing: 0.12em;
+      }
+      .brand small {
+        display: block;
+        font: 10px Georgia;
+        letter-spacing: 0.18em;
+        margin-top: 4px;
+        text-align: justify;
+      }
+      .row {
+        gap: 10px;
+      }
+      .glass,
+      #action,
+      .circle,
+      .pill {
+        background: var(--glass);
+        backdrop-filter: blur(14px);
+        border: 1px solid #ffffff45;
+        box-shadow: 0 4px 18px #0002;
+        border-radius: 32px;
+      }
+      .circle,
+      .pill {
+        height: 44px;
+        padding: 0 18px;
+      }
+      .circle {
+        width: 44px;
+        padding: 0;
+      }
+      .pill svg,
+      #action svg,
+      .glass svg {
+        color: var(--gold);
+      }
+      #staff {
+        position: fixed;
+        transform: translate(-50%, -100%);
+        padding: 7px 12px;
+        font-size: 13px;
+        color: #ffe7b6;
+        border-color: #cba971;
+        background: #103b3bf2;
+        white-space: nowrap;
+      }
+      #staff svg {
+        width: 16px;
+        height: 16px;
+      }
+      #staff::after {
+        content: "";
+        position: absolute;
+        top: 100%;
+        border: 5px solid transparent;
+        border-top-color: #cba971;
+      }
+      #action {
+        position: fixed;
+        left: 50%;
+        top: 69%;
+        transform: translate(-50%, -50%);
+        padding: 12px 20px;
+        white-space: nowrap;
+        border-color: #f5d69baa;
+        z-index: 1;
+      }
+      #action:before {
+        content: "";
+        position: absolute;
+        bottom: 100%;
+        width: 1px;
+        height: 27px;
+        background: #ffe6af;
+      }
+      #action:after {
+        content: "";
+        position: absolute;
+        bottom: calc(100% + 26px);
+        height: 8px;
+        width: 8px;
+        background: white;
+        border: 2px solid #d3ad70;
+        border-radius: 50%;
+        box-shadow:
+          0 0 0 6px #fff4,
+          0 0 18px white;
+      }
+      #action svg {
+        width: 17px;
+      }
+      .location {
+        gap: 10px;
+        text-shadow: 0 1px 6px #000;
+      }
+      .location svg {
+        color: var(--gold);
+        width: 26px;
+        height: 26px;
+      }
+      #place {
+        font:
+          600 20px "Songti SC",
+          serif;
+        letter-spacing: 0.1em;
+      }
+      #english {
+        display: block;
+        font: 11px Georgia;
+        letter-spacing: 0.18em;
+        margin-top: 5px;
+        text-transform: uppercase;
+      }
+      #tips {
+        position: absolute;
+        left: 50%;
+        transform: translateX(-50%);
+        gap: 18px;
+        white-space: nowrap;
+        font-size: 13px;
+        background: #0c1a1f99;
+        padding: 12px 21px;
+      }
+      #tips span {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+      }
+      kbd {
+        font: 12px system-ui;
+        border: 1px solid #fff9;
+        border-radius: 4px;
+        padding: 1px 5px;
+        margin-right: -4px;
+      }
+      #panel {
+        border: none;
+        color: var(--ink);
+        background: #fffaf0;
+        border-radius: 22px;
+        width: min(620px, 94vw);
+        max-height: 86dvh;
+        padding: 30px;
+        box-shadow: 0 24px 90px #0006;
+        overscroll-behavior: contain;
+      }
+      #panel::backdrop {
+        background: #09191d99;
+        backdrop-filter: blur(6px);
+      }
+      #close {
+        position: absolute;
+        right: 18px;
+        top: 18px;
+        width: 36px;
+        height: 36px;
+        border: 1px solid #1124;
+        border-radius: 100%;
+      }
+      #panel h2 {
+        font:
+          600 26px "Songti SC",
+          serif;
+        margin: 0 32px 16px 0;
+      }
+      #panel h3 {
+        font-size: 16px;
+        margin: 20px 0 10px;
+      }
+      #panel p {
+        line-height: 1.85;
+        font-size: 15px;
+      }
+      #panel button:hover,
+      #panel .active {
+        color: white;
+        background: #245455;
+      }
+      #panel button {
+        border-radius: 12px;
+        min-height: 40px;
+        padding: 10px;
+        border: 1px solid #15343b2e;
+      }
+      #panel .primary {
+        background: #14383b;
+        color: var(--gold);
+        padding: 12px 20px;
+      }
+      #panel .row {
+        flex-wrap: wrap;
+        gap: 6px;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+      }
+      #panel .card {
+        min-height: 75px;
+        background-size: cover;
+        background-position: center;
+        color: white;
+        justify-content: flex-start;
+        text-shadow: 0 1px 5px black;
+        font-size: 16px;
+        padding: 14px;
+      }
+      #panel .card:hover {
+        outline: 2px solid #c39953;
+      }
+      #panel .wide {
+        grid-column: 1/-1;
+      }
+      #panel .hero {
+        height: 155px;
+        background-size: cover;
+        background-position: center;
+        border-radius: 13px;
+        margin-bottom: 15px;
+      }
+      #feedback {
+        color: #8f5410;
+      }
+      #toast {
+        position: fixed;
+        bottom: 16%;
+        left: 50%;
+        transform: translateX(-50%);
+        padding: 10px 18px;
+        pointer-events: none;
+        white-space: nowrap;
+      }
+      #stick {
+        display: none;
+        position: fixed;
+        left: 25px;
+        bottom: 94px;
+        width: 104px;
+        height: 104px;
+        border-radius: 100%;
+        background: #18292f65;
+        border: 1px solid #fff8;
+        touch-action: none;
+      }
+      #stick i {
+        position: absolute;
+        inset: 30px;
+        background: #fffd;
+        border-radius: 100%;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      @media (pointer: coarse), (max-width: 930px) {
+        #stick {
+          display: block;
+        }
+        #tips {
+          display: none;
+        }
+      }
+      @media (max-width: 740px), (max-height: 530px) {
+        header {
+          top: 14px;
+        }
+        footer {
+          bottom: 16px;
+        }
+        .brand {
+          gap: 5px;
+        }
+        .brand strong {
+          font-size: 16px;
+          letter-spacing: 0.04em;
+        }
+        .brand svg {
+          width: 30px;
+          height: 32px;
+        }
+        .brand small {
+          font-size: 7px;
+          letter-spacing: 0.09em;
+        }
+        .circle,
+        .pill {
+          width: 35px;
+          height: 35px;
+          padding: 0;
+        }
+        .row {
+          gap: 5px;
+        }
+        .pill span {
+          display: none;
+        }
+        #place {
+          font-size: 16px;
+        }
+        #english {
+          font-size: 9px;
+        }
+        #action {
+          font-size: 13px;
+          padding: 10px 13px;
+        }
+        #panel {
+          padding: 20px;
+        }
+        #panel .card {
+          font-size: 14px;
+          padding: 10px;
+        }
+        #stick {
+          bottom: 70px;
+          left: 12px;
+          width: 84px;
+          height: 84px;
+        }
+        #stick i {
+          inset: 25px;
+        }
+      }
+      @media (max-width: 370px) {
+        .brand svg {
+          display: none;
+        }
+      }
+    </style>
+  </head>
+  <body class="tour">
+    <canvas id="view"></canvas>
+    <main id="gallery">
+      <div id="picture">
+        <div id="artwork"></div>
+        <div id="places"></div>
+      </div>
+      <div id="glow"></div>
+      <button
+        id="panLeft"
+        class="glass"
+        aria-label="查看左边的展品"
+        data-icon="arrow"
+        hidden
+      ></button>
+      <button
+        id="panRight"
+        class="glass"
+        aria-label="查看右边的展品"
+        data-icon="arrow"
+        hidden
+      ></button>
+    </main>
+    <div class="shade"></div>
+    <header>
+      <div class="brand">
+        <svg viewBox="0 0 32 32">
+          <path
+            d="M1 10 16 2l15 8H1Zm2 2h26M5 14v11m3-11v11m4-11v11m8-11v11m4-11v11m3-11v11M3 27h26M1 30h30"
+          />
+          <circle cx="16" cy="7" r="1.5" />
+        </svg>
+        <div>
+          <strong>地球国家博物馆</strong><small>NATIONAL EARTH MUSEUM</small>
+        </div>
+      </div>
+      <div class="row">
+        <button class="pill" id="mode">3D 自由漫游</button>
+        <button class="pill" id="map" title="全馆导览" data-icon="map">
+          <span>全馆导览</span>
+        </button>
+        <button class="pill" id="book" title="参观护照" data-icon="book">
+          <span>参观护照</span>
+        </button>
+        <button
+          class="circle"
+          id="sound"
+          title="开启音乐"
+          data-icon="muted"
+        ></button>
+        <button class="circle" id="full" title="全屏" data-icon="full"></button>
+      </div>
+    </header>
+    <button id="host" class="glass"></button
+    ><button id="mission" class="glass" data-icon="star">探险任务</button>
+    <button id="staff" class="glass" hidden></button>
+    <div id="activities" class="glass"></div>
+    <button id="action"></button>
+    <div id="stick"><i></i></div>
+    <footer>
+      <div class="location row">
+        <span data-icon="pin"></span>
+        <div>
+          <div id="place">中央大厅</div>
+          <small id="english">Grand Hall</small>
+        </div>
+      </div>
+      <nav id="trail" aria-label="展馆快速切换"></nav>
+      <div class="row glass" id="tips">
+        <span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd>　移动</span
+        ><span data-icon="mouse">拖动环视</span><span><kbd>E</kbd> 互动</span>
+      </div>
+      <div class="row">
+        <button
+          id="finds"
+          class="circle"
+          title="探险任务与图鉴"
+          aria-label="探险任务与图鉴"
+          data-icon="star"
+        ></button>
+        <button
+          id="person"
+          class="circle"
+          title="切换视角（第一人称 / 背面 / 正面）"
+          data-icon="person"
+        ></button>
+        <button id="frontview" class="circle" title="查看角色正面（F）" aria-label="查看角色正面">正面</button>
+        <button
+          id="photo"
+          class="circle"
+          title="拍照"
+          data-icon="photo"
+        ></button>
+        <button
+          id="help"
+          class="circle"
+          title="参观帮助"
+          data-icon="help"
+        ></button>
+      </div>
+    </footer>
+    <div class="glass" id="toast" hidden></div>
+    <dialog id="panel">
+      <button id="close" aria-label="关闭">✕</button>
+      <div id="content"></div>
+    </dialog>
+    <script>
+      /*APPLICATION*/
+    </script>
+  </body>
+</html>

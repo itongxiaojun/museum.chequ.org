@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="zh"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><title>小小修机铺</title>
+<style>
+*{box-sizing:border-box;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:#f6f4ec;color:#183148;font:17px system-ui;display:grid;grid-template-rows:74px 1fr;height:100vh;height:100dvh}
+header,main,section,nav{display:flex;align-items:center;justify-content:space-between}
+header{padding:0 4vw;font-weight:900;font-size:23px}small{font:bold 14px monospace;letter-spacing:1px}header b{background:#ffce54;padding:7px 15px;border-radius:24px;font-size:16px}
+main{align-items:stretch;min-height:0}
+section{flex:1;position:relative;justify-content:center;background-color:#246993;background-image:linear-gradient(#ffffff10 1px,transparent 1px),linear-gradient(90deg,#ffffff10 1px,transparent 1px),radial-gradient(#388bb0,#17517c);background-size:28px 28px,28px 28px,auto;box-shadow:inset 0 3px 15px #132b4933}
+section small{position:absolute;left:18px;top:16px;color:#d1edff}
+aside{width:36%;max-width:480px;padding:3vw;display:flex;flex-direction:column;justify-content:center;overflow:auto}
+article{background:white;padding:20px;border-radius:20px;box-shadow:0 4px #deded4;margin-bottom:25px}
+article small{color:#25728e}h2{margin:9px 0;font-size:clamp(21px,2.2vw,32px)}p{line-height:1.55;margin:8px 0 18px}
+nav{gap:5px;margin-bottom:15px}nav i{height:7px;flex:1;background:#dddcd4;border-radius:8px}i.on{background:#16a687}
+button{cursor:pointer;border:none;font:bold 17px system-ui;color:inherit;touch-action:manipulation}
+button:active{transform:scale(.95)}
+#actions{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+#actions button{background:white;min-height:60px;border-radius:15px;box-shadow:0 4px #d6d9d5}
+#actions button:only-child{grid-column:span 2;background:#ffbd43;box-shadow:0 5px #cb812b}
+#msg{min-height:48px;margin-top:18px;color:#986021;font-weight:bold}
+#phone{position:relative;height:min(86%,99vw);aspect-ratio:1/1.94;border-radius:15% / 8%;background:#121f2b;box-shadow:0 0 0 4px #a4b6c1,0 0 0 7px #465565,10px 22px 25px #09283b88;container-type:inline-size}
+#phone>*{position:absolute}
+#lid{inset:0;border-radius:inherit;background:linear-gradient(130deg,#fff1c2,#f7ac49 44%,#ee873b);box-shadow:inset 0 0 0 4px #ffffff50;display:grid;place-items:center;font:bold 23cqw system-ui;color:#fff9}
+.camera{position:absolute;left:9%;top:5%;width:46%;aspect-ratio:1;border-radius:26%;background:#ffc475;box-shadow:0 3px 6px #45230970}
+.lens{position:absolute;width:40%;aspect-ratio:1;border-radius:100%;background:radial-gradient(circle at 38% 34%,#b0eaff 2%,#28457e 10%,#080f1f 25%,#182c41 39%,black 44%,#323948 60%,#bbb 65%,#465773 70%);left:6%;top:6%}
+.lens+lens{top:54%}.lens:last-child{left:54%;top:29%}
+.screw{width:max(46px,20%);aspect-ratio:1;background:radial-gradient(#e4e9ee 30%,#68727c 34%,#293441 39%,transparent 41%);font:900 22px monospace;border-radius:50%;animation:glow 1s infinite alternate}
+@keyframes glow{to{box-shadow:0 0 0 4px #fff9,0 0 18px #ffdb57}}
+.part{border-radius:4cqw;box-shadow:inset 0 0 0 2px #ffffff30,0 0 0 3px #07121c;color:white;font-size:5cqw;background:linear-gradient(135deg,#475162,#242b37)}
+.part .camera{width:84%;background:#637684;left:8%;top:7%}
+.board{background:repeating-linear-gradient(90deg,#196d64 0 6px,#298679 6px 8px)}
+.part em{display:block;font:900 12cqw system-ui;color:#ffd36c}
+.part:last-child em{display:inline;font-size:6cqw;margin-right:2cqw}.good{outline:4px solid #50eab3}.bad{outline:4px solid #ff645c;background:#972f36}.empty{border:3px dashed #ffcb53;background:#15212d}
+#phone .screen{inset:0;border-radius:inherit;background:linear-gradient(145deg,#143560,#07ae9d);display:grid;place-content:center;text-align:center;color:white;font-size:9cqw}
+@media(orientation:portrait){main{flex-direction:column}aside{width:100%;max-width:none;display:grid;grid-template-columns:40% 1fr;gap:0 5%;padding:22px}article{grid-row:span 2;margin:0}#msg{min-height:22px;margin:8px 0}section{min-height:0}#phone{height:88%}}
+@media(max-height:620px){header{display:none}body{grid-template-rows:100%}aside{justify-content:flex-start;padding:14px}article{padding:9px;margin-bottom:8px}}
+</style>
+<header>🛠️ 小小修机铺 <b id="score"></b></header>
+<main><section><small>FIX LAB / 01</small><div id="phone"></div></section>
+<aside><article><small id="order"></small><h2 id="fault"></h2>机型 · 橘子 Mini</article>
+<div><nav></nav><h2 id="step"></h2><p id="hint"></p><div id="actions"></div></div><div id="msg" aria-live="polite"></div></aside></main>
+<script>
+const $=id=>document.getElementById(id), names=['摄像头','主板','电池','扬声器'], symptoms=['拍照时一片黑','开机一直卡住','电量掉得太快','播放音乐没声音'],layout=[[6,5,48,27],[57,5,37,72],[6,34,48,43],[6,79,88,16]],cam='<span class="camera"><i class="lens"></i><i class="lens"></i><i class="lens"></i></span>'
+let count=0,target=2,phase=0,screws=[],checked=[]
+function button(parent,label,fn,cls='',css=''){
+ let b=document.createElement('button');b.className=cls;b.style.cssText=css;b.innerHTML=label;b.onclick=fn;$(parent).append(b);return b
+}
+function draw(note=''){
+ $('phone').innerHTML=$('actions').innerHTML=''
+ $('score').textContent='★  '+count*100
+ $('order').textContent='维修单 #'+String(count+1).padStart(3,'0')
+ $('fault').textContent=symptoms[target]
+ document.querySelector('nav').innerHTML=Array.from({length:8},(_,i)=>'<i class="'+(phase>=i?'on':'')+'"></i>').join('')
+ $('step').textContent=['拆下螺丝','打开后盖','找出故障','拆下坏件','换上新件','装回后盖','拧紧螺丝','开机测试','维修成功！'][phase]
+ $('hint').textContent=[ '点一下每颗螺丝，把它收进零件盒。','螺丝已收好，可以取下橙色后盖了。','根据故障描述，点手机里的零件进行检测。','点红框里的'+names[target]+'，把它取出来。','从零件盒里选一个新零件，装进虚线框。','新零件已就位，盖好手机后盖。','点四个螺丝孔，固定后盖。','最后，开机检查维修效果。',['相机能拍照了！','手机顺利启动了！','电量恢复稳定了！','音乐又响起来了！'][target]][phase]
+ $('msg').textContent=note
+ const next=()=>{phase++;draw()},action=(s,f=next)=>button('actions',s,f)
+ if(phase<2||phase>=6){
+ $('phone').innerHTML='<div id="lid">'+cam+'✦</div>'
+ if(phase===0||phase===6){
+ $('msg').textContent=(phase?'已固定 ':'已收好 ')+screws.length+' / 4'
+ for(let i=0;i<4;i++){
+ let done=screws.includes(i)
+ button('phone',done?(phase?'＋':''):(phase?'○':'＋'),()=>{if(done)return;screws.push(i);if(screws.length===4){screws=[];phase++}draw()},'screw',(i%2?'right':'left')+':2%;'+(i<2?'top':'bottom')+':1%;'+(done?'animation:none;opacity:.55':'')).setAttribute('aria-label','螺丝 '+(i+1))
+ }}
+ if(phase===1){action('取下后盖 ↑');$('lid').onclick=next}
+ if(phase===7)action('⏻  开机',()=>{count++;next()})
+ if(phase===8){$('phone').innerHTML='<div class="screen">✓<br>检测通过<br>★ +100</div>';action('接下一单 →',()=>{phase=0;checked=[];target=(target+1)%4;draw()})}
+ return
+ }
+ layout.forEach(([x,y,w,h],i)=>{
+ let hit=i===target,empty=hit&&phase===4
+ button('phone',empty?'＋':(i===0?cam:'<em>'+['','▣','ϟ','▥'][i]+'</em>'+names[i]),()=>{
+ if(phase===2){if(hit){phase++;draw(names[i]+'检测异常')}else{checked.push(i);draw(names[i]+'正常，再查查其他零件。')}}
+ else if(phase===3&&hit)next()
+ },'part '+(i===1?'board ':'')+(empty?'empty':hit&&phase===3?'bad':checked.includes(i)||hit&&phase===5?'good':''),'left:'+x+'%;top:'+y+'%;width:'+w+'%;height:'+h+'%').setAttribute('aria-label',names[i])
+ })
+ if(phase===4)names.forEach((s,i)=>action(s,()=>i===target?next():draw('型号不匹配，请选新'+names[target]+'。')))
+ if(phase===5)action('装回后盖 ↓')
+}
+draw()
+</script></html>
