@@ -728,3 +728,27 @@ body:not(.tour) #mission {
   body:not(.tour) #stick i{inset:26px}
   body:not(.tour) #orientation-toggle{left:calc(112px + env(safe-area-inset-left));bottom:calc(75px + env(safe-area-inset-bottom))}
 }
+
+/* Reversible 90-degree viewport for portrait-only WebViews. The DOM and pointer
+   coordinate system rotate together; native landscape is left untouched. */
+body.compat-landscape{position:fixed;inset:0 auto auto 0;width:var(--view-w);height:var(--view-h);transform-origin:0 0;transform:translateX(var(--physical-w)) rotate(90deg);overflow:hidden}
+#compat-backdrop{position:fixed;inset:0;z-index:9990;background:#09191dbb;backdrop-filter:blur(4px)}
+body.compat-landscape #panel{position:fixed;inset:0;margin:auto;width:min(620px,calc(var(--view-w) * .94));max-height:calc(var(--view-h) * .88);z-index:9991;overflow:auto}
+body.compat-landscape #panel:has(.feature),body.compat-landscape #panel:has(.order){width:min(870px,calc(var(--view-w) * .94));max-height:calc(var(--view-h) * .92)}
+body.compat-landscape #panel .feature{height:clamp(140px,calc(var(--view-h) * .42),380px)}
+body.compat-landscape #panel .exhibitArt{height:clamp(105px,calc(var(--view-h) * .26),260px)}
+body.compat-landscape header,body.compat-landscape footer{left:3%;right:3%}
+body.compat-landscape header{top:10px}
+body.compat-landscape footer{bottom:10px}
+body.compat-landscape #activities{top:66px;bottom:auto}
+body.compat-landscape #toast{max-width:92%;bottom:24%}
+body.compat-landscape:not(.tour) #stick{display:block;left:14px;bottom:63px;width:88px;height:88px;transform:none;z-index:7}
+body.compat-landscape:not(.tour) #stick i{inset:26px}
+#orientation-toggle{min-width:44px;width:44px;padding:0 5px;opacity:.84;font-size:12px}
+body.compat-landscape:not(.tour) #orientation-toggle{display:flex;left:112px;bottom:75px}
+body.compat-landscape.tour #orientation-toggle{display:flex;left:auto;right:12px;bottom:auto;top:53px}
+body.compat-landscape.tour footer{flex-wrap:nowrap;bottom:8px}
+body.compat-landscape #trail{order:0;width:auto;max-width:48%;}
+body.compat-landscape #trail button{height:45px}
+body.compat-landscape #host{bottom:74px}
+body.compat-landscape #mission{bottom:74px}

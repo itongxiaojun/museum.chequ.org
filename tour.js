@@ -1,3 +1,4 @@
+import {viewportWidth,viewportHeight,logicalPoint} from "./orientation.js";
 import atrium from "./atrium.webp";
 import past from "./past.webp";
 import life from "./life.webp";
@@ -169,44 +170,44 @@ export function createGallery({ getRoom, go, action, icon, staff }) {
     moved = false;
   const clamp = (x, min, max) => Math.min(max, Math.max(min, x));
   function transform() {
-    left = clamp(left, Math.min(0, innerWidth - width), 0);
-    top = clamp(top, Math.min(0, innerHeight - height), 0);
+    left = clamp(left, Math.min(0, viewportWidth() - width), 0);
+    top = clamp(top, Math.min(0, viewportHeight() - height), 0);
     picture.style.transform = "translate3d(" + left + "px," + top + "px,0)";
     const points = sites[getRoom()];
     $("panLeft").hidden =
       left + (width * points[0][1]) / 100 >= 45 || left >= -1;
     $("panRight").hidden =
-      left + (width * points[2][1]) / 100 <= innerWidth - 45 ||
-      left + width <= innerWidth + 1;
+      left + (width * points[2][1]) / 100 <= viewportWidth() - 45 ||
+      left + width <= viewportWidth() + 1;
   }
   function pan(direction) {
     const centers = sites[getRoom()].map(
-      ([, x]) => innerWidth / 2 - (width * x) / 100,
+      ([, x]) => viewportWidth() / 2 - (width * x) / 100,
     );
     left =
       direction < 0
         ? (centers.findLast((x) => x > left + 10) ?? 0)
-        : (centers.find((x) => x < left - 10) ?? innerWidth - width);
+        : (centers.find((x) => x < left - 10) ?? viewportWidth() - width);
     transform();
   }
   $("panLeft").onclick = () => pan(-1);
   $("panRight").onclick = () => pan(1);
   function layout() {
     const aspect = quadrants[getRoom()] < 0 ? 16 / 9 : 1.6;
-    height = Math.max(innerHeight, innerWidth / aspect) * zoom;
+    height = Math.max(viewportHeight(), viewportWidth() / aspect) * zoom;
     width = height * aspect;
     picture.style.width = width + "px";
     picture.style.height = height + "px";
-    left = (innerWidth - width) * 0.5;
-    top = (innerHeight - height) * 0.45;
+    left = (viewportWidth() - width) * 0.5;
+    top = (viewportHeight() - height) * 0.45;
     transform();
   }
   function render() {
     const room = getRoom();
     zoom = 1;
     layout();
-    if (innerWidth < innerHeight) {
-      left = innerWidth * 0.5 - (width * sites[room][1][1]) / 100;
+    if (viewportWidth() < viewportHeight()) {
+      left = viewportWidth() * 0.5 - (width * sites[room][1][1]) / 100;
       transform();
     }
     paintScene($("artwork"), room);
@@ -245,14 +246,15 @@ export function createGallery({ getRoom, go, action, icon, staff }) {
     trail.scrollLeft += e.deltaY;
   };
   stage.onpointerdown = (e) => {
-    drag = { id: e.pointerId, x: e.clientX, y: e.clientY, left, top };
+    const point=logicalPoint(e);
+    drag = { id: e.pointerId, x: point.x, y: point.y, left, top };
     moved = false;
     if (!e.target.closest("button")) stage.setPointerCapture(e.pointerId);
   };
   stage.onpointermove = (e) => {
     if (!drag || drag.id !== e.pointerId) return;
-    const dx = e.clientX - drag.x,
-      dy = e.clientY - drag.y;
+    const point=logicalPoint(e);
+    const dx = point.x - drag.x,dy=point.y-drag.y;
     if (Math.hypot(dx, dy) > 5) moved = true;
     if (!moved) return;
     stage.setPointerCapture(e.pointerId);
@@ -267,12 +269,12 @@ export function createGallery({ getRoom, go, action, icon, staff }) {
     }, 100);
   };
   stage.onwheel = (e) => {
-    const x = (e.clientX - left) / width,
-      y = (e.clientY - top) / height;
+    const point=logicalPoint(e);
+    const x=(point.x-left)/width,y=(point.y-top)/height;
     zoom = clamp(zoom * Math.exp(-e.deltaY * 0.001), 1, 2.5);
     layout();
-    left = e.clientX - x * width;
-    top = e.clientY - y * height;
+    left=point.x-x*width;
+    top=point.y-y*height;
     transform();
   };
   window.addEventListener("resize", layout);

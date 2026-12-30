@@ -1,3 +1,4 @@
+import {elementPoint} from "./orientation.js";
 const $ = (id) => document.getElementById(id);
 const tau = Math.PI * 2;
 const encounters = [
@@ -303,9 +304,9 @@ export function dive(show, save) {
       info;
   }
   function aim(e) {
-    const r = canvas.getBoundingClientRect();
-    aimX = (e.clientX - r.left) / r.width;
-    aimY = (e.clientY - r.top) / r.height;
+    const p=elementPoint(e,canvas);
+    aimX=p.x/p.width;
+    aimY=p.y/p.height;
   }
   canvas.onpointermove = aim;
   canvas.onpointerdown = (e) => {

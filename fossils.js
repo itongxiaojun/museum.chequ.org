@@ -1,3 +1,4 @@
+import {elementPoint} from "./orientation.js";
 import slab from "./fossils.webp";
 const $ = (id) => document.getElementById(id);
 export function excavate(show, save) {
@@ -88,9 +89,8 @@ export function excavate(show, save) {
   let radius = 64,
     prev = null;
   function stroke(e) {
-    const rect = canvas.getBoundingClientRect();
-    const x = ((e.clientX - rect.left) * 900) / rect.width,
-      y = ((e.clientY - rect.top) * 450) / rect.height;
+    const p=elementPoint(e,canvas);
+    const x=p.x*900/p.width,y=p.y*450/p.height;
     const steps = prev ? Math.ceil(Math.hypot(prev.x - x, prev.y - y) / 12) : 0;
     for (let j = 0; j < steps; j++)
       brush(

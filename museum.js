@@ -1,3 +1,4 @@
+import {compatLandscape,viewportWidth,viewportHeight,logicalPoint,elementPoint,updateCompatViewport,setCompatLandscape} from "./orientation.js";
 import * as T from "three";
 import { makeClam } from "./clam.js";
 import clamArt from "./clam-art.jpg";
@@ -1798,13 +1799,17 @@ function show(title, body) {
   closeActivity = null;
   destination = null;
   $("content").innerHTML = "<h2>" + title + "</h2>" + body;
-  if (!panel.open) panel.showModal();
+  if (!panel.open) {
+    if(compatLandscape()) { panel.show(); $("compat-backdrop").hidden=false; }
+    else panel.showModal();
+  }
   panel.scrollTop = 0;
   keys.clear();
   joyX = joyY = 0;
   drag = null;
 }
 $("close").onclick = () => panel.close();
+$("compat-backdrop").onclick = () => panel.close();
 panel.onclick = (e) => {
   if (e.target === panel) {
     const r = panel.getBoundingClientRect();
@@ -2110,7 +2115,7 @@ $("book").onclick = passport;
 $("help").onclick = () =>
   show(
     "参观指南",
-    "<p>点击探险任务加入地球探险队。五项任务可按任意顺序完成，记录随家庭成员分别保存。</p><p>光影探馆中，点击光点探索展品。拖动画面可查看两侧，滚轮可放大。底部图片能切换展馆。星形按钮打开个人图鉴。</p><p>选择 3D 自由漫游，按 W A S D 或方向键行走，拖动画面环视。触屏用方向摇杆移动，手机竖屏底部居中、横屏在左下；点击横屏/竖屏按钮切换，若浏览器不支持则手动旋转手机。点击地面也能走向目标。</p><p>点击绿制服工作人员或头顶的岗位牌就能交谈。也可以在全馆导览里联系当前区域的工作人员。</p><p>走到展厅门前，点击提示或按 E 进入。到大厅后方的楼梯可以登上观景台。按 M 打开全馆导览，按 Esc 关闭弹窗。</p><p>先在参观护照里选择家庭成员，每个人有独立的三维头像、集章和图鉴。用右下角的相机保存照片，人像按钮依次切换第一人称、背面和正面，F键或正面按钮直接查看角色。</p><p>地球贴图取自 Three.js 示例资源。展馆壁画为艺术想象图，展品为教学示意模型。</p>",
+    "<p>点击探险任务加入地球探险队。五项任务可按任意顺序完成，记录随家庭成员分别保存。</p><p>光影探馆中，点击光点探索展品。拖动画面可查看两侧，滚轮可放大。底部图片能切换展馆。星形按钮打开个人图鉴。</p><p>选择 3D 自由漫游，按 W A S D 或方向键行走，拖动画面环视。触屏用方向摇杆移动，手机竖屏底部居中、横屏在左下；点击横屏/竖屏按钮切换，微信等不支持强制旋转的浏览器会启用网页兼容横屏，再次点击恢复竖屏。点击地面也能走向目标。</p><p>点击绿制服工作人员或头顶的岗位牌就能交谈。也可以在全馆导览里联系当前区域的工作人员。</p><p>走到展厅门前，点击提示或按 E 进入。到大厅后方的楼梯可以登上观景台。按 M 打开全馆导览，按 Esc 关闭弹窗。</p><p>先在参观护照里选择家庭成员，每个人有独立的三维头像、集章和图鉴。用右下角的相机保存照片，人像按钮依次切换第一人称、背面和正面，F键或正面按钮直接查看角色。</p><p>地球贴图取自 Three.js 示例资源。展馆壁画为艺术想象图，展品为教学示意模型。</p>",
   );
 $("full").onclick = async () => {
   try {
@@ -2120,27 +2125,51 @@ $("full").onclick = async () => {
     notify("此浏览器不支持网页全屏");
   }
 };
-// Mobile orientation controls: use native orientation lock when supported.
+// Native orientation first; use reversible, named compatibility mode in WebViews.
 const orientationButton=$("orientation-toggle");
 const landscapeQuery=matchMedia("(orientation: landscape)");
 function syncOrientationButton(){
-  orientationButton.textContent=landscapeQuery.matches?"竖屏 ↻":"横屏 ↻";
-  orientationButton.setAttribute("aria-label",landscapeQuery.matches?"切换竖屏":"切换横屏");
+  const landscape=compatLandscape()||landscapeQuery.matches;
+  orientationButton.textContent=landscape?"竖 ↻":"横 ↻";
+  orientationButton.title=landscape?"切换竖屏":"切换横屏";
+  orientationButton.setAttribute("aria-label",orientationButton.title);
+  orientationButton.setAttribute("aria-pressed",String(landscape));
 }
+function onViewportOrientation(){
+  const wasCompat=compatLandscape();
+  updateCompatViewport();
+  if(wasCompat&&!compatLandscape()&&panel.open){ panel.close(); }
+  syncOrientationButton();
+}
+updateCompatViewport();
 syncOrientationButton();
-landscapeQuery.addEventListener?.("change",syncOrientationButton);
+window.addEventListener("resize",onViewportOrientation);
+landscapeQuery.addEventListener?.("change",onViewportOrientation);
+let switchingOrientation=false;
 orientationButton.onclick=async()=>{
+  if(switchingOrientation)return;
+  if(compatLandscape()){
+    if(panel.open)panel.close();
+    setCompatLandscape(false);syncOrientationButton();notify("已恢复竖屏");return;
+  }
   const target=landscapeQuery.matches?"portrait":"landscape";
-  const label=target==="landscape"?"横屏":"竖屏";
+  switchingOrientation=true;
   try{
+    if(target==="landscape"&&/MicroMessenger/i.test(navigator.userAgent))throw Error("wechat webview");
     if(typeof screen.orientation?.lock!=="function")throw Error("browser does not support locking");
     if(!document.fullscreenElement && document.documentElement.requestFullscreen)
       await document.documentElement.requestFullscreen();
     await screen.orientation.lock(target);
+    await new Promise(resolve=>setTimeout(resolve,350));
+    if(landscapeQuery.matches!==(target==="landscape"))throw Error("orientation unchanged");
     syncOrientationButton();
   }catch{
-    notify("请把手机转成"+label+"（浏览器不允许网页强制旋转）");
-  }
+    if(target==="landscape"&&innerWidth<innerHeight){
+      if(panel.open)panel.close();
+      setCompatLandscape(true);syncOrientationButton();
+      notify("已开启兼容横屏，请横拿手机");
+    }else notify("请把手机转成竖屏");
+  }finally{switchingOrientation=false;}
 };
 let audio, musicTimer;
 $("sound").onclick = async () => {
@@ -2729,14 +2758,14 @@ function updateStaffLabel() {
   camera.updateMatrixWorld();
   projected.copy(position).y += 2.02;
   projected.project(camera);
-  const left = ((projected.x + 1) * innerWidth) / 2;
-  const top = ((1 - projected.y) * innerHeight) / 2;
+  const left = ((projected.x + 1) * viewportWidth()) / 2;
+  const top = ((1 - projected.y) * viewportHeight()) / 2;
   if (
     Math.abs(projected.z) > 1 ||
     top < 110 ||
-    top > innerHeight - 75 ||
+    top > viewportHeight() - 75 ||
     left < 48 ||
-    left > innerWidth - 48
+    left > viewportWidth() - 48
   ) {
     staffButton.hidden = true;
     return;
@@ -2989,29 +3018,32 @@ window.addEventListener("blur", () => {
 const view = $("view");
 view.onpointerdown = (e) => {
   view.setPointerCapture(e.pointerId);
-  drag = { id: e.pointerId, x: e.clientX, y: e.clientY, yaw, pitch };
+  const point=logicalPoint(e);
+  drag = { id: e.pointerId, x: point.x, y: point.y, yaw, pitch };
   destination = null;
 };
 view.onpointermove = (e) => {
   if (drag?.id !== e.pointerId) return;
-  yaw = drag.yaw - (e.clientX - drag.x) * 0.005;
+  const point=logicalPoint(e);
+  yaw = drag.yaw - (point.x - drag.x) * 0.005;
   pitch = T.MathUtils.clamp(
-    drag.pitch - (e.clientY - drag.y) * 0.004,
+    drag.pitch - (point.y - drag.y) * 0.004,
     -1.15,
     1.27,
   );
 };
 view.onpointerup = (e) => {
+  const point=logicalPoint(e);
   if (
     drag &&
-    Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 5 &&
+    Math.hypot(point.x - drag.x, point.y - drag.y) < 5 &&
     !seated
   ) {
     const ray = new T.Raycaster();
     ray.setFromCamera(
       {
-        x: (2 * e.clientX) / innerWidth - 1,
-        y: 1 - (2 * e.clientY) / innerHeight,
+        x: (2 * point.x) / viewportWidth() - 1,
+        y: 1 - (2 * point.y) / viewportHeight(),
       },
       camera,
     );
@@ -3042,9 +3074,8 @@ stick.onpointerdown = (e) => {
 };
 stick.onpointermove = (e) => {
   if (!stick.hasPointerCapture(e.pointerId)) return;
-  const r = stick.getBoundingClientRect();
-  let x = e.clientX - r.left - r.width / 2,
-    y = e.clientY - r.top - r.height / 2;
+  const p=elementPoint(e,stick);
+  let x=p.x-p.width/2,y=p.y-p.height/2;
   const range = Math.max(30, Math.hypot(x, y));
   joyX = x / range;
   joyY = y / range;
@@ -3201,17 +3232,18 @@ function move(dt, t) {
   }
 }
 function resize() {
-  camera.aspect = innerWidth / innerHeight;
+  const w=viewportWidth(),h=viewportHeight();
+  camera.aspect = w / h;
   camera.fov = T.MathUtils.clamp(55 / Math.min(1, camera.aspect * 1.1), 55, 97);
   camera.updateProjectionMatrix();
   renderer.setPixelRatio(
     Math.min(
       devicePixelRatio,
       1.65,
-      Math.sqrt(3000000 / (innerWidth * innerHeight)),
+      Math.sqrt(3000000 / (w * h)),
     ),
   );
-  renderer.setSize(innerWidth, innerHeight, false);
+  renderer.setSize(w, h, false);
 }
 let exploring = true;
 let closeActivity;
@@ -3397,6 +3429,7 @@ $("finds").onclick = collection;
 $("mission").onclick = collection;
 panel.addEventListener("close", () => {
   if (!panel.open) {
+    $("compat-backdrop").hidden=true;
     closeActivity?.();
     closeActivity = null;
   }
