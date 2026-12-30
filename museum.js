@@ -1732,7 +1732,7 @@ box(clamStand,museumGold,0,.96,0,4.35,.09,3.05);
 box(clamStand,trim,0,1.04,0,4.18,.10,2.88);
 const clamSpecimen=group(clamStand,0,1.09,0);
 makeClam(T,clamSpecimen);
-print(clamStand,"砗 磲 · 小YI 原 创 设 计",0,.62,1.47,3.7,.46);
+print(clamStand,"砗 磲",0,.62,1.47,3.7,.46);
 print(clamStand,"海洋艺术 · 立体复原",0,.31,1.47,3.0,.26);
 block(5.6,12.1,5.1,4.4);
 
@@ -2035,7 +2035,7 @@ $("content").onclick = (e) => {
     galleryAction(spot);
   }
   if ("finds" in d) collection();
-  if ("keepClam" in d) { saveFind("小YI的砗磲"); b.textContent = "已收藏 ✓"; }
+  if ("keepClam" in d) { saveFind("砗磲"); b.textContent = "已收藏 ✓"; }
   if ("service" in d) talkToStaff();
   if ("tour" in d) map();
   if ("passport" in d) passport();
@@ -3250,7 +3250,7 @@ let closeActivity;
 const finds = names.map((_, i) => {
   try {
     return new Map(
-      JSON.parse(localStorage.getItem("earth-field-" + i) || "[]"),
+      JSON.parse(localStorage.getItem("earth-field-" + i) || "[]").map(([title,source])=>[title==="小YI的砗磲"?"砗磲":title,source]),
     );
   } catch {
     return new Map();
@@ -3349,12 +3349,12 @@ function galleryAction(index) {
     return;
   }
   if (key === "livingClam") {
-    show("活体砗磲 · 珊瑚礁","<p>到3D自由漫游中的海洋观景窗下方看看！这里有轻轻开合的贝壳、蓝绿色外套膜和小YI创意设计的粉红珍珠；珍珠和气泡是艺术化的水族景观效果。现实中的砗磲不一定有珍珠。砗磲通常生活在阳光充足的热带浅海珊瑚礁，而不是深海海底。</p><p>它与大厅的小YI艺术雕塑不同，是自然生物示意模型。</p>");
+    show("活体砗磲 · 珊瑚礁","<p>到3D自由漫游中的海洋观景窗下方看看！这里有轻轻开合的贝壳、蓝绿色外套膜和粉红珍珠；珍珠和气泡是艺术化的水族景观效果。现实中的砗磲不一定有珍珠。砗磲通常生活在阳光充足的热带浅海珊瑚礁，而不是深海海底。</p><p>它与大厅的艺术雕塑不同，是自然生物示意模型。</p>");
     return;
   }
   if (key === "clam") {
-    show("砗磲 · 小YI原创设计",
-      '<p>原画的米白贝壳、蓝色轮廓和波浪纹，变成了大厅内可绕行观看的三维雕塑。图书馆二楼的儿童原画展区展示找回的原始照片。</p><img alt="小YI原始砗磲照片" src="' + clamSourcePhoto + '" style="display:block;max-width:100%;max-height:42vh;margin:12px auto;border-radius:6px"><p>下图为后来设计的海洋书签展示版：</p><img alt="海洋主题插画及小YI手绘砗磲" src="' + clamArt + '" style="display:block;max-width:100%;max-height:54vh;width:auto;margin:12px auto;border-radius:8px;"><p>砗磲是生活在热带海洋中的大型双壳贝类。这里展出的是小YI的艺术设计，并不是真实标本。</p><button data-keep-clam>收入自然图鉴</button>');
+    show("砗磲",
+      '<p>原画的米白贝壳、蓝色轮廓和波浪纹，变成了大厅内可绕行观看的三维雕塑。图书馆二楼的儿童原画展区展示找回的原始照片。</p><img alt="砗磲原画照片" src="' + clamSourcePhoto + '" style="display:block;max-width:100%;max-height:42vh;margin:12px auto;border-radius:6px"><p>下图为后来设计的海洋书签展示版：</p><img alt="海洋主题插画及手绘砗磲" src="' + clamArt + '" style="display:block;max-width:100%;max-height:54vh;width:auto;margin:12px auto;border-radius:8px;"><p>砗磲是生活在热带海洋中的大型双壳贝类。这里展出的是艺术复原模型，并不是真实标本。</p><button data-keep-clam>收入自然图鉴</button>');
     return;
   }
   if (key === "exhibit") {
