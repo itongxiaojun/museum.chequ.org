@@ -40,6 +40,7 @@ export const sites = [
     ["恐龙峡谷", 14, 40, 1],
     ["进入地球内部", 50, 55, "core"],
     ["深海潜航", 86, 41, "dive"],
+    ["小YI的砗磲", 68, 74, "clam"],
   ],
   [
     ["复原恐龙", 21, 44, "bones"],
@@ -124,6 +125,7 @@ export const sites = [
     ],
     ["驾驶潜水艇", 51, 56, "dive"],
     ["绿海龟", 84, 35, "turtle"],
+    ["活体砗磲", 66, 74, "livingClam"],
   ],
   [
     ["座头鲸", 40, 34, "exhibit"],
@@ -293,7 +295,7 @@ export function createGallery({ getRoom, go, action, icon, staff }) {
     c.fillRect(0, canvas.height - 51, canvas.width, 51);
     c.fillStyle = "#ffe4ae";
     c.font = '20px "Songti SC",serif';
-    c.fillText("地球国家博物馆   /   " + names[i], 23, canvas.height - 18);
+    c.fillText("地球自然博物馆   /   " + names[i], 23, canvas.height - 18);
     const a = document.createElement("a");
     a.download = names[i] + ".jpg";
     a.href = canvas.toDataURL("image/jpeg", 0.97);

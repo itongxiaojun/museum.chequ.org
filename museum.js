@@ -1,4 +1,6 @@
 import * as T from "three";
+import { makeClam } from "./clam.js";
+import clamArt from "./clam-art.jpg";
 import { choices, sit } from "./cafe.js";
 import { installWhale, shoal } from "./ocean.js";
 import eraImage from "./ages.webp";
@@ -27,6 +29,10 @@ scene.add(hemi, sun);
 const shine = new T.DirectionalLight(0xcceeff, 1.3);
 shine.position.set(8, 7, -12);
 scene.add(shine);
+// Report completed texture items rather than guessing a time-based percentage.
+T.DefaultLoadingManager.onProgress = (_url, loaded, total) => {
+  window.museumLoading?.("正在加载展馆素材 · " + loaded + "/" + total, 24 + 69*loaded/Math.max(1,total));
+};
 const loader = new T.TextureLoader();
 function colorMap(url) {
   const map = loader.load(url);
@@ -327,7 +333,7 @@ for (let z = -14; z <= 24; z += 3) {
   box(wall, ink, 0, 7, 0, 5.8, 14, 0.1);
   for (let j = -6; j <= 6; j++)
     box(wall, gold, j * 0.42, 7, 0.12, 0.05, 14, 0.06);
-  print(wall, "地 球 国 家 博 物 馆", 0, 4, 0.2, 5.7, 1.2);
+  print(wall, "地 球 自 然 博 物 馆", 0, 4, 0.2, 5.7, 1.2);
 }
 box(hall, buff, 0, 4.65, -12.38, 44, 0.7, 3.24);
 box(hall, gold, 0, 4.4, -10.72, 44, 0.09, 0.1);
@@ -891,6 +897,8 @@ function turtle(p) {
 const movers = [];
 const spaces = [];
 const aquatic = [];
+let livingClam=null;
+const clamBubbles=[];
 const rockGeo = new T.DodecahedronGeometry(1, 0);
 const foliage = [0x315a33, 0x739339, 0x597544, 0x99ab5a].map((c) => lit(c));
 function rock(p, m, x, y, z, w, h, d) {
@@ -958,6 +966,7 @@ function oceanWindow(p, id) {
   const reef = [0x165968, 0xba5553, 0xff9963, 0x366867].map((c) => lit(c));
   for (let j = 0; j < 58; j++) {
     const x = Math.sin(j * 18) * 4;
+    if(id===6 && Math.abs(x)<1.65 && j%7<4) continue;
     rock(
       p,
       reef[j % 4],
@@ -989,6 +998,24 @@ function oceanWindow(p, id) {
   const animal = installWhale(pod).whale;
   animal.scale.setScalar(0.79);
   animal.rotation.y = -0.15;
+  if(id===6){
+    // A fictional reef display below the whale, with the shell on a solid rock.
+    const sand=lit(0xa6a489,{shininess:5});
+    cyl(p,sand,0,.36,-9.05,1.27,.60,1.10,24);
+    livingClam=group(pod,0,.67,-9.05);
+    livingClam.scale.setScalar(.65);
+    livingClam.rotation.y=.12;
+    makeClam(T,livingClam,true);
+    print(p,"活 体 砗 磲 · 珊 瑚 礁",0,.92,-7.82,2.65,.32);
+    const bubbleMat=flat(0xa7edff,{transparent:true,opacity:.5,depthWrite:false});
+    const bubbleGeo=new T.SphereGeometry(1,9,7);
+    // Few shared-geometry bubbles, visible only in the whale tank.
+    for(let k=0;k<12;k++){
+      const b=mesh(pod,bubbleGeo,bubbleMat,0,0,0);
+      const r=.045+(k%3)*.016;b.scale.setScalar(r);
+      clamBubbles.push(b);
+    }
+  }
   aquatic.push({ pod, animal, id });
 }
 function furnish(p, i) {
@@ -1487,7 +1514,7 @@ for (const s of [-1, 1]) {
 box(garden, ivory, 0, 10.5, 24, 9, 9, 0.6);
 box(garden, gold, 0, 6, 24, 9.7, 0.24, 0.96);
 print(garden, "地球生态花园", 0, 7, 23.62, 6, 1.46).rotation.y = pi;
-print(garden, "地 球 国 家 博 物 馆", 0, 7.9, 24.42, 10, 2.14);
+print(garden, "地 球 自 然 博 物 馆", 0, 7.9, 24.42, 10, 2.14);
 for (const s of [-1, 1]) {
   for (const z of [32, 40, 45]) tree(garden, s * 9.82, z, 5.25, true);
 }
@@ -1572,7 +1599,7 @@ const entranceSign=group(hall,0,6.8,20.4);
 box(entranceSign,bronze,0,0,0,8.8,.85,.20);
 box(entranceSign,museumGold,0,.47,0,9,.07,.22);
 box(entranceSign,pearlGlow,0,-.47,0,8.8,.045,.16);
-print(entranceSign,"国 家 地 球 博 物 馆",0,0,.125,8.25,.7);
+print(entranceSign,"地 球 自 然 博 物 馆",0,0,.125,8.25,.7);
 const signBack=print(entranceSign,"WELCOME · 探 索 我 们 的 星 球",0,0,-.125,8.25,.7);
 signBack.rotation.y=pi;
 for(const side of [-1,1])rod(entranceSign,bronze,v(side*4,0,0),v(side*4,7.9,0),.04);
@@ -1582,6 +1609,19 @@ for (const side of [-1,1]) {
   box(board,ink,0,0,0,3.34,.36,.035);
   print(board,side<0?"MINERALS · 地球的结晶":"CIVILIZATION · 文明的印记",0,0,.026,3.22,.30);
 }
+// Xiao Yi's hand-drawn shell, rendered as a physical museum sculpture.
+const clamStand = group(hall, 5.6, 0, 12.1);
+clamStand.rotation.y = -.38;
+shade(clamStand,0,0,5.1,3.8);
+box(clamStand,ink,0,.48,0,4.2,.90,2.9);
+box(clamStand,museumGold,0,.10,0,4.31,.09,3.01);
+box(clamStand,museumGold,0,.96,0,4.35,.09,3.05);
+box(clamStand,trim,0,1.04,0,4.18,.10,2.88);
+const clamSpecimen=group(clamStand,0,1.09,0);
+makeClam(T,clamSpecimen);
+print(clamStand,"砗 磲 · 小YI 原 创 设 计",0,.62,1.47,3.7,.46);
+print(clamStand,"海洋艺术 · 立体复原",0,.31,1.47,3.0,.26);
+block(5.6,12.1,5.1,4.4);
 batch(hall);
 
 const icons = {
@@ -1877,6 +1917,7 @@ $("content").onclick = (e) => {
     galleryAction(spot);
   }
   if ("finds" in d) collection();
+  if ("keepClam" in d) { saveFind("小YI的砗磲"); b.textContent = "已收藏 ✓"; }
   if ("service" in d) talkToStaff();
   if ("tour" in d) map();
   if ("passport" in d) passport();
@@ -2424,7 +2465,7 @@ const staff = [
     style: "bun",
     pose: "welcome",
     greeting:
-      "欢迎来到地球博物馆！第一次来，可以先去地球历史馆挖化石。想收集纪念章的话，记得先选好自己的参观护照。",
+      "欢迎来到地球自然博物馆！第一次来，可以先去地球历史馆挖化石。想收集纪念章的话，记得先选好自己的参观护照。",
     options:
       '<button data-tour>全馆导览</button><button data-passport>选择护照</button><button data-go="1">去地球历史馆</button><button data-go="7">去咖啡厅</button>',
   },
@@ -3120,6 +3161,15 @@ function galleryAction(index) {
     collection();
     return;
   }
+  if (key === "livingClam") {
+    show("活体砗磲 · 珊瑚礁","<p>到3D自由漫游中的海洋观景窗下方看看！这里有轻轻开合的贝壳和蓝绿色外套膜，气泡是水族景观效果。砗磲通常生活在阳光充足的热带浅海珊瑚礁，而不是深海海底。</p><p>它与大厅的小YI艺术雕塑不同，是自然生物示意模型。</p>");
+    return;
+  }
+  if (key === "clam") {
+    show("砗磲 · 小YI原创设计",
+      '<p>原画的米白贝壳、蓝色轮廓和波浪纹，变成了大厅内可绕行观看的三维雕塑。</p><img alt="海洋主题插画及小YI手绘砗磲" src="' + clamArt + '" style="display:block;max-width:100%;max-height:54vh;width:auto;margin:12px auto;border-radius:8px;"><p>砗磲是生活在热带海洋中的大型双壳贝类。这里展出的是小YI的艺术设计，并不是真实标本。</p><button data-keep-clam>收入自然图鉴</button>');
+    return;
+  }
   if (key === "exhibit") {
     exhibit(current);
     return;
@@ -3231,6 +3281,14 @@ function draw(time) {
     animal.rotation.z = 0.07 * Math.cos(t * 0.8);
     animal.children[1].rotation.z = 0.23 * Math.sin(t * 1.1);
   }
+  if(current===6 && livingClam){
+    livingClam.userData.clamHinge.rotation.x=-.43-.055*Math.sin(t*.72);
+    clamBubbles.forEach((b,k)=>{
+      const q=((t*.37+k/12)%1+1)%1;
+      b.position.set(.12+.17*Math.sin(k*2+t*.8),1.35+q*2.7,-8.70+.12*Math.cos(k+t));
+      b.visible=true;
+    });
+  } else clamBubbles.forEach(b=>b.visible=false);
   spaces.forEach(
     (space, i) => (space.visible = current === 0 || current === i),
   );
@@ -3244,4 +3302,17 @@ function draw(time) {
   renderer.render(scene, camera);
   requestAnimationFrame(draw);
 }
-T.DefaultLoadingManager.onLoad = () => draw(performance.now());
+window.museumLoading?.("场景准备完成 · 正在等待素材", 24);
+T.DefaultLoadingManager.onLoad = () => {
+  window.museumLoading?.("正在绘制第一帧", 96);
+  requestAnimationFrame(() => {
+    try {
+      draw(performance.now());
+      window.museumLoading?.("欢迎参观", 100);
+      requestAnimationFrame(() => document.getElementById("museum-loading")?.remove());
+    } catch (err) {
+      window.museumLoadError?.(err);
+      console.error(err);
+    }
+  });
+};

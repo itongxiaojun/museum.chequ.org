@@ -6,7 +6,7 @@
       name="viewport"
       content="width=device-width,initial-scale=1,viewport-fit=cover"
     />
-    <title>地球国家博物馆 · Earth Museum</title>
+    <title>地球自然博物馆 · Earth Museum</title>
     <style>
       * {
         box-sizing: border-box;
@@ -442,6 +442,33 @@
     </style>
   </head>
   <body class="tour">
+    <div id="museum-loading" role="status" aria-live="polite" style="position:fixed;inset:0;z-index:100000;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 15%,#234d57,#0a2028 65%);color:#f9e4b4;font-family:PingFang SC,Microsoft YaHei,sans-serif">
+      <div style="width:min(86vw,460px);text-align:center">
+        <div style="font-size:12px;letter-spacing:.3em;color:#91cad5">EARTH NATURAL HISTORY MUSEUM</div>
+        <h1 style="font-size:clamp(24px,5vw,38px);margin:16px 0 24px">地球自然博物馆</h1>
+        <div id="loading-stage" style="color:#d6eff3;font-size:16px">正在读取展馆页面…</div>
+        <div role="progressbar" id="museum-progress" aria-label="展馆加载进度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="3" style="height:9px;background:#385661;border-radius:12px;overflow:hidden;margin:20px 0 10px"><div id="loading-fill" style="height:100%;width:3%;background:linear-gradient(90deg,#62bdcf,#f9d893);transition:width .24s ease;border-radius:12px"></div></div>
+        <div id="loading-percent" style="font-variant-numeric:tabular-nums;font-size:25px">3%</div>
+        <p id="loading-help" style="color:#8fb3bc;font-size:12px">首次进入需要准备三维模型和贴图，请稍等。</p>
+      </div>
+    </div>
+    <script>
+      (()=>{let pct=3;
+        window.museumLoading=(stage,value)=>{
+          const root=document.getElementById("museum-loading");
+          if(!root)return;
+          pct=Math.max(pct,Math.min(100,Math.round(value)));
+          document.getElementById("loading-stage").textContent=stage;
+          document.getElementById("loading-percent").textContent=pct+"%";
+          document.getElementById("loading-fill").style.width=pct+"%";
+          document.getElementById("museum-progress").setAttribute("aria-valuenow",pct);
+        };
+        window.museumLoadError=(error)=>{
+          const stage=document.getElementById("loading-stage");
+          if(stage){stage.textContent="展馆加载失败";document.getElementById("loading-help").textContent="请刷新页面重试。"+(error?.message?"（"+error.message+"）":"");}
+        };
+      })();
+    </script>
     <canvas id="view"></canvas>
     <main id="gallery">
       <div id="picture">
@@ -474,7 +501,7 @@
           <circle cx="16" cy="7" r="1.5" />
         </svg>
         <div>
-          <strong>地球国家博物馆</strong><small>NATIONAL EARTH MUSEUM</small>
+          <strong>地球自然博物馆</strong><small>EARTH NATURAL HISTORY MUSEUM</small>
         </div>
       </div>
       <div class="row">
@@ -548,7 +575,12 @@
       <div id="content"></div>
     </dialog>
     <script>
-      /*APPLICATION*/
+      window.museumLoading("正在准备三维展馆", 12);
+      requestAnimationFrame(()=>setTimeout(()=>{
+        try {
+          /*APPLICATION*/
+        } catch (err) { window.museumLoadError(err); console.error(err); }
+      }, 0));
     </script>
   </body>
 </html>
