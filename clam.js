@@ -83,6 +83,11 @@ export function makeClam(T, parent, living=false) {
     mantleGeo.setAttribute("color",new T.Float32BufferAttribute(colors,3));
     mantleGeo.setIndex(indices);mantleGeo.computeVertexNormals();
     add(mantleGeo,new T.MeshPhongMaterial({vertexColors:true,side:T.DoubleSide,shininess:45,emissive:0x0a4040,emissiveIntensity:.25}),lower);
+    // Xiao YI's playful pink pearl, part of the fictional living display.
+    const pinkPearlMat=new T.MeshPhongMaterial({color:0xffacc9,shininess:105,specular:0xfff5eb,emissive:0x7b344c,emissiveIntensity:.22});
+    const pinkPearl=add(new T.SphereGeometry(.34,24,18),pinkPearlMat,lower);
+    pinkPearl.position.set(0,.70,.63);
+    parent.userData.pinkPearl=pinkPearl;
     parent.userData.clamHinge=hinge;
     return parent;
   }

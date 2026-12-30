@@ -1,6 +1,9 @@
 import * as T from "three";
 import { makeClam } from "./clam.js";
 import clamArt from "./clam-art.jpg";
+import zebraOriginal from "./keke-zebra-original.png";
+import clamSourcePhoto from "./xiaoyi-clam-photo.jpg";
+import zebraSourcePhoto from "./keke-zebra-photo.jpg";
 import { choices, sit } from "./cafe.js";
 import { installWhale, shoal } from "./ocean.js";
 import eraImage from "./ages.webp";
@@ -176,6 +179,30 @@ function picture(p, i, x, y, z, w, h) {
     y,
     z + 0.04,
   );
+}
+// Mount the original artwork intact, with an archival mat and a physical frame.
+function framedOriginal(p,url,w,h,title,enhance=false){
+  const mat=flat(0xfff5e4);
+  box(p,bronze,0,0,-.052,w+.46,h+.46,.14);
+  box(p,gold,0,0,.024,w+.38,h+.38,.06);
+  box(p,mat,0,0,.066,w+.26,h+.26,.025);
+  const tex=colorMap(url);tex.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());
+  const artMaterial=flat(0xffffff,{map:tex});
+  if(enhance){
+    // Reversible display-only sharpening, never rewrite or synthesize the photograph.
+    artMaterial.onBeforeCompile=(shader)=>{
+      shader.fragmentShader=shader.fragmentShader.replace("#include <map_fragment>", `
+        #include <map_fragment>
+        vec2 detailStep=vec2(3.0/2752.0,3.0/3669.0);
+        vec3 neighbors=(texture2D(map,vMapUv+vec2(detailStep.x,0.0)).rgb+texture2D(map,vMapUv-vec2(detailStep.x,0.0)).rgb+texture2D(map,vMapUv+vec2(0.0,detailStep.y)).rgb+texture2D(map,vMapUv-vec2(0.0,detailStep.y)).rgb)*0.25;
+        vec3 center=texture2D(map,vMapUv).rgb;
+        diffuseColor.rgb=clamp(diffuseColor.rgb+clamp((center-neighbors)*0.85,vec3(-0.055),vec3(0.055)),0.0,1.0);
+      `);
+    };
+    artMaterial.customProgramCacheKey=()=>"original-photo-gentle-detail-v1";
+  }
+  mesh(p,new T.PlaneGeometry(w,h),artMaterial,0,0,.084);
+  print(p,title,0,-h/2-.37,.09,w+.66,.38);
 }
 function print(p, label, x, y, z, w, h, bg = "#123438") {
   const map = paint(1024, 256, (c, W, H) => {
@@ -899,6 +926,54 @@ const spaces = [];
 const aquatic = [];
 let livingClam=null;
 const clamBubbles=[];
+const livingWalls=[];
+let wallFishGeo,wallFishMat;
+function animateOceanWall(gallery, side){
+  if(!wallFishGeo){
+    wallFishGeo=new T.PlaneGeometry(.70,.35);
+    const fishMap=paint(128,64,(c)=>{
+      const g=c.createLinearGradient(0,9,0,56);
+      g.addColorStop(0,"#9fcdce");g.addColorStop(.48,"#e4dab4");g.addColorStop(1,"#628e9d");
+      c.fillStyle=g;c.beginPath();c.ellipse(74,32,33,13,-.08,0,2*pi);c.fill();
+      c.beginPath();c.moveTo(41,32);c.lineTo(12,14);c.lineTo(18,32);c.lineTo(11,52);c.closePath();c.fill();
+      c.fillStyle="#9dc5c6";c.beginPath();c.moveTo(70,20);c.lineTo(59,5);c.lineTo(83,18);c.fill();
+      c.fillStyle="#20394a";c.beginPath();c.arc(93,29,2.5,0,2*pi);c.fill();
+    });
+    wallFishMat=flat(0xffffff,{map:fishMap,transparent:true,opacity:.82,depthWrite:false,side:T.DoubleSide});
+  }
+  const waterMat=new T.ShaderMaterial({
+    uniforms:{uTime:{value:0}},transparent:true,depthWrite:false,side:T.DoubleSide,
+    vertexShader:"varying vec2 wallUV;void main(){wallUV=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",
+    fragmentShader:"uniform float uTime;varying vec2 wallUV;void main(){float a=sin(wallUV.x*38.+wallUV.y*17.+uTime*.7);float b=sin(wallUV.x*20.-wallUV.y*43.-uTime*.5);float glimmer=pow(.5+.5*a*b,4.);gl_FragColor=vec4(.34,.85,.95,.075*glimmer);}"
+  });
+  const water=mesh(gallery,new T.PlaneGeometry(14.8,6.9),waterMat,0,0,.055);
+  water.renderOrder=2;
+  const school=group(gallery,0,0,.09);
+  const fish=[];
+  for(let i=0;i<7;i++){
+    const f=mesh(school,wallFishGeo,wallFishMat,-i*.23,((i%3)-1)*.20,0);
+    f.scale.setScalar(.85+(i%3)*.15);
+    f.renderOrder=3;
+    fish.push(f);
+  }
+  livingWalls.push({side,waterMat,school,fish});
+}
+function updateOceanWalls(t,active){
+  for(const w of livingWalls){
+    w.school.visible=active;
+    w.waterMat.uniforms.uTime.value=active?t:0;
+    if(!active)continue;
+    const travel=(t*.55+(w.side>0?6:0))%17.8-8.9;
+    w.school.position.x=travel*w.side;
+    w.school.position.y=.8+.45*Math.sin(t*.36+w.side);
+    w.school.scale.x=w.side;
+    w.fish.forEach((f,i)=>{
+      f.position.y=((i%3)-1)*.20+.055*Math.sin(t*1.5+i*.7);
+      f.visible=Math.abs(w.school.position.x+f.position.x*w.side)<7.25;
+    });
+  }
+}
+
 const rockGeo = new T.DodecahedronGeometry(1, 0);
 const foliage = [0x315a33, 0x739339, 0x597544, 0x99ab5a].map((c) => lit(c));
 function rock(p, m, x, y, z, w, h, d) {
@@ -1151,9 +1226,15 @@ function furnish(p, i) {
   if (i === 8) {
     for (const s of [-1, 1]) {
       box(p, wood, s * 3.49, 4.33, 0, 1.8, 0.3, 14);
-      for (let j = 0; j < 31; j++)
-        cyl(p, gold, s * 2.67, 4.95, j * 0.45 - 6.8, 0.03, 1);
-      box(p, bronze, s * 2.67, 5.52, 0, 0.1, 0.11, 14);
+      for (let j = 0; j < 31; j++) {
+        const railZ=j*.45-6.8;
+        if(s===1 && railZ>-4.95 && railZ<-2.95) continue;
+        cyl(p,gold,s*2.67,4.95,railZ,.03,1);
+      }
+      if(s===1){
+        box(p,bronze,s*2.67,5.52,-5.98,.1,.11,2.04);
+        box(p,bronze,s*2.67,5.52,2.03,.1,.11,9.94);
+      } else box(p,bronze,s*2.67,5.52,0,.1,.11,14);
     }
     const globeStand = group(p, 0, 1.32, -0.55);
     cyl(globeStand, gold, 0, 0.24, 0, 0.07, 0.5);
@@ -1166,14 +1247,22 @@ function furnish(p, i) {
       0,
     );
     ring(globeStand, gold, 0, 0.67, 0, 0.55, 0.019).rotation.x = 1.24;
-    for (let j = 0; j < 28; j++) {
-      const step = group(p, 2.46, j * 0.16, -5);
-      step.rotation.y = j * 0.29;
-      box(step, wood, 0.69, 0, 0, 1.27, 0.086, 0.44);
-      cyl(step, gold, 1.25, 0.44, 0, 0.026, 0.9);
+    // Functional, wider spiral staircase. Top tread meets the existing mezzanine.
+    const railPoints=[];
+    for (let j=0;j<28;j++){
+      const angle=-pi/2+j*pi/12;
+      const step=group(p,1.8,(j+1)*.16-.055,-4.7);
+      step.rotation.y=angle;
+      box(step,wood,1.13,0,0,1.54,.11,.64);
+      box(step,gold,1.86,.065,0,.045,.025,.58);
+      cyl(step,gold,1.83,.51,0,.028,1.02);
+      railPoints.push(v(1.8+1.83*Math.cos(angle),(j+1)*.16+.96,-4.7-1.83*Math.sin(angle)));
     }
-    cyl(p, bronze, 2.46, 2.4, -5, 0.12, 4.8);
-    block(35, 20.46, 2.6, 2.6);
+    mesh(p,new T.TubeGeometry(new T.CatmullRomCurve3(railPoints),84,.045,7,false),bronze,0,0,0);
+    cyl(p,bronze,1.8,2.29,-4.7,.15,4.58);
+    // Keep only the center post blocked: tread area is navigable.
+    block(34.7,19.8,.32,.32);
+    print(p,"二 楼 阅 览 区",2.65,2.6,-6.62,2.1,.45);
   }
 }
 
@@ -1252,8 +1341,10 @@ function habitat(room, id) {
   }
   if ([1, 2, 5, 6, 8].includes(id)) {
     for (const s of [-1, 1]) {
-      for (const z of [-6.65, 6.35]) {
-        if (id === 1 && z > 0) continue;
+      for (const originalZ of [-6.65, 6.35]) {
+        if (id === 1 && originalZ > 0) continue;
+        // Keep the ocean entrance's framed artwork and its viewing space clear.
+        const z=id===6 && s===1 && originalZ>0 ? 3.55 : originalZ;
         const base = group(room, s * 3.46, 0, z);
         block(
           room.position.x + (id < 5 ? z : -z),
@@ -1371,6 +1462,7 @@ for (let i = 1; i <= 8; i++) {
       gallery.rotation.y = (-s * pi) / 2;
       if (dark) {
         picture(gallery, 4, 0, 0, 0, 14.8, 6.9);
+        if(i===6) animateOceanWall(gallery,s);
       } else {
         const facts = rooms[i][s > 0 ? 4 : 3];
         const map = paint(1536, 768, (c, w, h) => {
@@ -1429,6 +1521,26 @@ for (let i = 1; i <= 8; i++) {
     else
       for (const localZ of [-3.7, 1.3])
         for (const dx of [-2.4, 2.4]) block(x - side * localZ, z + dx, 3.8, 2);
+  }
+  if(i===5){
+    const originalFrame=group(room,-4.19,3.02,4.75);
+    originalFrame.rotation.y=pi/2;
+    framedOriginal(originalFrame,zebraOriginal,1.28,3.84,"可可 · 长颈斑马（印刷展示版）");
+  }
+  if(i===8){
+    // Small original-art gallery on the accessible upper library balcony.
+    // Balcony floor is y=4.48, and the exhibits are mounted against the wall.
+    const originalGallery=group(room,4.29,6.47,-1.65);
+    originalGallery.rotation.y=-pi/2;
+    box(originalGallery,wood,0,0,-.065,1.58,.82,.085);
+    box(originalGallery,gold,0,-.42,0,1.62,.035,.035);
+    const photoFrame=group(originalGallery,-.37,0,.012);
+    photoFrame.scale.setScalar(.40/(2.12*3669/2752));
+    framedOriginal(photoFrame,zebraSourcePhoto,2.12,2.12*3669/2752,"可可原画",true);
+    const clamPhotoFrame=group(originalGallery,.37,0,.012);
+    clamPhotoFrame.scale.setScalar(.21/(2.12*3669/2752));
+    framedOriginal(clamPhotoFrame,clamSourcePhoto,2.12,2.12*3669/2752,"小YI · 砗磲原画");
+    print(originalGallery,"儿 童 原 画",0,.30,.018,.72,.10);
   }
   furnish(room, i);
   spaces[i] = room;
@@ -1622,6 +1734,7 @@ makeClam(T,clamSpecimen);
 print(clamStand,"砗 磲 · 小YI 原 创 设 计",0,.62,1.47,3.7,.46);
 print(clamStand,"海洋艺术 · 立体复原",0,.31,1.47,3.0,.26);
 block(5.6,12.1,5.1,4.4);
+
 batch(hall);
 
 const icons = {
@@ -1997,7 +2110,7 @@ $("book").onclick = passport;
 $("help").onclick = () =>
   show(
     "参观指南",
-    "<p>点击探险任务加入地球探险队。五项任务可按任意顺序完成，记录随家庭成员分别保存。</p><p>光影探馆中，点击光点探索展品。拖动画面可查看两侧，滚轮可放大。底部图片能切换展馆。星形按钮打开个人图鉴。</p><p>选择 3D 自由漫游，按 W A S D 或方向键行走，拖动画面环视。触屏可以用左下摇杆移动。点击地面也能走向目标。</p><p>点击绿制服工作人员或头顶的岗位牌就能交谈。也可以在全馆导览里联系当前区域的工作人员。</p><p>走到展厅门前，点击提示或按 E 进入。到大厅后方的楼梯可以登上观景台。按 M 打开全馆导览，按 Esc 关闭弹窗。</p><p>先在参观护照里选择家庭成员，每个人有独立的三维头像、集章和图鉴。用右下角的相机保存照片，人像按钮依次切换第一人称、背面和正面，F键或正面按钮直接查看角色。</p><p>地球贴图取自 Three.js 示例资源。展馆壁画为艺术想象图，展品为教学示意模型。</p>",
+    "<p>点击探险任务加入地球探险队。五项任务可按任意顺序完成，记录随家庭成员分别保存。</p><p>光影探馆中，点击光点探索展品。拖动画面可查看两侧，滚轮可放大。底部图片能切换展馆。星形按钮打开个人图鉴。</p><p>选择 3D 自由漫游，按 W A S D 或方向键行走，拖动画面环视。触屏用方向摇杆移动，手机竖屏底部居中、横屏在左下；点击横屏/竖屏按钮切换，若浏览器不支持则手动旋转手机。点击地面也能走向目标。</p><p>点击绿制服工作人员或头顶的岗位牌就能交谈。也可以在全馆导览里联系当前区域的工作人员。</p><p>走到展厅门前，点击提示或按 E 进入。到大厅后方的楼梯可以登上观景台。按 M 打开全馆导览，按 Esc 关闭弹窗。</p><p>先在参观护照里选择家庭成员，每个人有独立的三维头像、集章和图鉴。用右下角的相机保存照片，人像按钮依次切换第一人称、背面和正面，F键或正面按钮直接查看角色。</p><p>地球贴图取自 Three.js 示例资源。展馆壁画为艺术想象图，展品为教学示意模型。</p>",
   );
 $("full").onclick = async () => {
   try {
@@ -2005,6 +2118,28 @@ $("full").onclick = async () => {
     else await document.documentElement.requestFullscreen();
   } catch {
     notify("此浏览器不支持网页全屏");
+  }
+};
+// Mobile orientation controls: use native orientation lock when supported.
+const orientationButton=$("orientation-toggle");
+const landscapeQuery=matchMedia("(orientation: landscape)");
+function syncOrientationButton(){
+  orientationButton.textContent=landscapeQuery.matches?"竖屏 ↻":"横屏 ↻";
+  orientationButton.setAttribute("aria-label",landscapeQuery.matches?"切换竖屏":"切换横屏");
+}
+syncOrientationButton();
+landscapeQuery.addEventListener?.("change",syncOrientationButton);
+orientationButton.onclick=async()=>{
+  const target=landscapeQuery.matches?"portrait":"landscape";
+  const label=target==="landscape"?"横屏":"竖屏";
+  try{
+    if(typeof screen.orientation?.lock!=="function")throw Error("browser does not support locking");
+    if(!document.fullscreenElement && document.documentElement.requestFullscreen)
+      await document.documentElement.requestFullscreen();
+    await screen.orientation.lock(target);
+    syncOrientationButton();
+  }catch{
+    notify("请把手机转成"+label+"（浏览器不允许网页强制旋转）");
   }
 };
 let audio, musicTimer;
@@ -2525,9 +2660,9 @@ const staff = [
   {
     role: "海洋讲解员",
     name: "周老师",
-    x: 27.7,
-    z: -2.82,
-    yaw: 2.02,
+    x: 25.65,
+    z: -3.12,
+    yaw: .35,
     style: "glasses",
     greeting:
       "看一看海龟的前肢，像不像两支船桨？猜猜海龟和鲸鱼有什么共同点，再去咖啡厅找找答案。",
@@ -2920,7 +3055,27 @@ stick.onlostpointercapture = () => {
   joyX = joyY = 0;
   stick.firstElementChild.style.transform = "";
 };
+// World coordinates of library spiral: room (30,18), rotated -90 degrees.
+function libraryHeight(x,z,y){
+  if(x<22.55||x>37.25||z<14.0||z>22.0)return null;
+  const dx=x-34.7,dz=z-19.8,r=Math.hypot(dx,dz);
+  const candidates=[];
+  if(r>=.48&&r<=1.94){
+    const angle=Math.atan2(dx,dz);
+    for(let j=0;j<28;j++){
+      const center=-pi/2+j*pi/12;
+      const diff=Math.atan2(Math.sin(angle-center),Math.cos(angle-center));
+      if(Math.abs(diff)<=pi/24+.035)candidates.push((j+1)*.16);
+    }
+  }
+  // Upper balcony is reached only from the stairs, not teleported from ground level.
+  if(y>4.05 && z>=20.59 && z<=22 && x>=23&&x<=37)candidates.push(4.48);
+  const near=candidates.filter(h=>Math.abs(h-y)<=.36).sort((a,b)=>Math.abs(a-y)-Math.abs(b-y));
+  return near.length?near[0]:0;
+}
 function height(x, z) {
+  const lib=libraryHeight(x,z,player.y);
+  if(lib!==null)return lib;
   if (z <= -10.8 && Math.abs(x) < 21.6) return 5;
   if (Math.abs(x) > 5.5 && Math.abs(x) < 10.5 && z < -1)
     return Math.min(5, (-z - 1) * 0.5 + 0.12);
@@ -3162,12 +3317,12 @@ function galleryAction(index) {
     return;
   }
   if (key === "livingClam") {
-    show("活体砗磲 · 珊瑚礁","<p>到3D自由漫游中的海洋观景窗下方看看！这里有轻轻开合的贝壳和蓝绿色外套膜，气泡是水族景观效果。砗磲通常生活在阳光充足的热带浅海珊瑚礁，而不是深海海底。</p><p>它与大厅的小YI艺术雕塑不同，是自然生物示意模型。</p>");
+    show("活体砗磲 · 珊瑚礁","<p>到3D自由漫游中的海洋观景窗下方看看！这里有轻轻开合的贝壳、蓝绿色外套膜和小YI创意设计的粉红珍珠；珍珠和气泡是艺术化的水族景观效果。现实中的砗磲不一定有珍珠。砗磲通常生活在阳光充足的热带浅海珊瑚礁，而不是深海海底。</p><p>它与大厅的小YI艺术雕塑不同，是自然生物示意模型。</p>");
     return;
   }
   if (key === "clam") {
     show("砗磲 · 小YI原创设计",
-      '<p>原画的米白贝壳、蓝色轮廓和波浪纹，变成了大厅内可绕行观看的三维雕塑。</p><img alt="海洋主题插画及小YI手绘砗磲" src="' + clamArt + '" style="display:block;max-width:100%;max-height:54vh;width:auto;margin:12px auto;border-radius:8px;"><p>砗磲是生活在热带海洋中的大型双壳贝类。这里展出的是小YI的艺术设计，并不是真实标本。</p><button data-keep-clam>收入自然图鉴</button>');
+      '<p>原画的米白贝壳、蓝色轮廓和波浪纹，变成了大厅内可绕行观看的三维雕塑。图书馆二楼的儿童原画展区展示找回的原始照片。</p><img alt="小YI原始砗磲照片" src="' + clamSourcePhoto + '" style="display:block;max-width:100%;max-height:42vh;margin:12px auto;border-radius:6px"><p>下图为后来设计的海洋书签展示版：</p><img alt="海洋主题插画及小YI手绘砗磲" src="' + clamArt + '" style="display:block;max-width:100%;max-height:54vh;width:auto;margin:12px auto;border-radius:8px;"><p>砗磲是生活在热带海洋中的大型双壳贝类。这里展出的是小YI的艺术设计，并不是真实标本。</p><button data-keep-clam>收入自然图鉴</button>');
     return;
   }
   if (key === "exhibit") {
@@ -3281,6 +3436,7 @@ function draw(time) {
     animal.rotation.z = 0.07 * Math.cos(t * 0.8);
     animal.children[1].rotation.z = 0.23 * Math.sin(t * 1.1);
   }
+  updateOceanWalls(t,current===6);
   if(current===6 && livingClam){
     livingClam.userData.clamHinge.rotation.x=-.43-.055*Math.sin(t*.72);
     clamBubbles.forEach((b,k)=>{

@@ -711,3 +711,20 @@ body:not(.tour) #mission {
     bottom: auto;
   }
 }
+
+/* Phone-friendly navigation: thumb reach in portrait, left hand in landscape. */
+#orientation-toggle{display:none;position:fixed;z-index:8;padding:8px 10px;min-height:44px;border-radius:18px;font-size:12px;color:#ffe6b1;white-space:nowrap}
+.tour #orientation-toggle{display:none}
+@media (pointer:coarse),(max-width:930px){
+  body:not(.tour) #orientation-toggle{display:flex;align-items:center}
+}
+@media (orientation:portrait) and (max-width:930px){
+  body:not(.tour) #stick{left:50%;bottom:calc(122px + env(safe-area-inset-bottom));width:94px;height:94px;transform:translateX(-50%);z-index:7}
+  body:not(.tour) #stick i{inset:28px}
+  body:not(.tour) #orientation-toggle{left:calc(50% + 58px);bottom:calc(137px + env(safe-area-inset-bottom))}
+}
+@media (orientation:landscape) and (pointer:coarse),(orientation:landscape) and (max-width:930px){
+  body:not(.tour) #stick{display:block;left:calc(14px + env(safe-area-inset-left));bottom:calc(63px + env(safe-area-inset-bottom));width:88px;height:88px;transform:none;z-index:7}
+  body:not(.tour) #stick i{inset:26px}
+  body:not(.tour) #orientation-toggle{left:calc(112px + env(safe-area-inset-left));bottom:calc(75px + env(safe-area-inset-bottom))}
+}
