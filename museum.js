@@ -3,6 +3,7 @@ import * as T from "three";
 import { makeClam } from "./clam.js";
 import { botanicalGame } from "./botany.js";
 import { gf4Challenge } from "./satellite.js";
+import { installClockSky } from "./sky.js";
 import clamArt from "./clam-art.jpg";
 import zebraOriginal from "./keke-zebra-original.png";
 import clamSourcePhoto from "./xiaoyi-clam-photo.jpg";
@@ -81,6 +82,7 @@ function paint(w, h, draw) {
   map.anisotropy = 4;
   return map;
 }
+const clockSky=installClockSky(T,scene,paint);
 function stone(base, tile = false) {
   const map = paint(512, 512, (ctx, w, h) => {
     ctx.fillStyle = base;
@@ -3688,6 +3690,12 @@ function draw(time) {
   updateStaffLabel();
   updateAction();
   reflection.visible = !current;
+  const skyState=clockSky.update(camera);
+  // Keep indoor exhibition lighting unchanged; outdoor twilight is softly lit.
+  const outdoorLight=current===9?skyState.daylight:1;
+  hemi.intensity=.85+.95*outdoorLight;
+  sun.intensity=.28+1.92*outdoorLight;
+  shine.intensity=.60+.70*outdoorLight;
   renderer.render(scene, camera);
   requestAnimationFrame(draw);
 }
