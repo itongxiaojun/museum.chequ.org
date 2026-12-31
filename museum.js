@@ -1961,7 +1961,9 @@ let joyX = 0,
   drag,
   station = "globe",
   lastAction = "";
-const names = ["弟弟一", "姐姐", "家人一", "家人二", "弟弟二"];
+// Keep existing passport storage slots intact; only display names and order change.
+const names = ["弟弟", "姐姐", "爸爸", "妈妈", "奶奶"];
+const passportOrder = [1, 0, 2, 3, 4];
 const visited = names.map((_, i) => {
   try {
     return new Set(JSON.parse(localStorage.getItem("earth-pass-" + i) || "[]"));
@@ -2073,15 +2075,15 @@ function passport() {
   show(
     "参观护照 · " + stamps.size + " / 10",
     '<div class="row">' +
-      names
+      passportOrder
         .map(
-          (name, i) =>
+          (i) =>
             '<button data-profile="' +
             i +
             '" class="' +
             (profile === i ? "active" : "") +
             '">' +
-            name +
+            names[i] +
             "</button>",
         )
         .join("") +
@@ -2851,7 +2853,7 @@ const staff = [
   },
   {
     role: "科技辅导员",
-    name: "小航",
+    name: "小君",
     x: -27.7,
     z: 15.18,
     yaw: -2.02,
