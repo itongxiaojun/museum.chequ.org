@@ -2909,7 +2909,7 @@ const staff = [
     x: 3.3,
     z: 32.5,
     yaw: 0.57,
-    style: "cap",
+    style: "bun",
     pose: "welcome",
     greeting:
       "绕过喷泉，走进正对大门的生态园，观察洛阳牡丹和蝴蝶兰，再看看组培室里培养瓶中的小苗如何长大。",
