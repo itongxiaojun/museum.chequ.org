@@ -1,6 +1,8 @@
 import {compatLandscape,viewportWidth,viewportHeight,logicalPoint,elementPoint,updateCompatViewport,setCompatLandscape} from "./orientation.js";
 import * as T from "three";
 import { makeClam } from "./clam.js";
+import { botanicalGame } from "./botany.js";
+import { gf4Challenge } from "./satellite.js";
 import clamArt from "./clam-art.jpg";
 import zebraOriginal from "./keke-zebra-original.png";
 import clamSourcePhoto from "./xiaoyi-clam-photo.jpg";
@@ -255,10 +257,14 @@ function batch(root) {
       geo.applyMatrix4(
         new T.Matrix4().multiplyMatrices(inverse, o.matrixWorld),
       );
-      o.removeFromParent();
       return geo;
     });
-    mesh(root, mergeGeometries(parts), mat, 0, 0, 0);
+    const merged=mergeGeometries(parts);
+    for(const part of parts)part.dispose();
+    // If future geometry attributes differ, keep the original meshes rather than crashing.
+    if(!merged)continue;
+    for(const o of objects)o.removeFromParent();
+    mesh(root, merged, mat, 0, 0, 0);
   }
 }
 const hall = group(scene);
@@ -586,7 +592,8 @@ for(const side of [-1,1]){
 rod(gfSatellite,aluminium,v(0,.30,0),v(0,.44,0),.035);
 ball(gfSatellite,bronze,0,.46,0,.083,.065,.083);
 const gfLabel=group(hall,0,.63,4.99);
-print(gfLabel,"高分四号 · 名义东经105.6°",0,0,0,3.9,.38);
+print(gfLabel,"高分四号 · 互动挑战",0,0,0,3.9,.38);
+print(gfLabel,"地球静止轨道 · 距地约36000公里",0,.31,.009,3.9,.23);
 // A separate, visibly supported lunar track avoids collision with the GF-4 rail.
 const lunarTrack=group(globe);
 lunarTrack.rotation.z=.09;
@@ -1568,7 +1575,7 @@ for (const [y, z] of [
 const garden = group(scene);
 const grass = lit(0x719451),
   water = lit(0x49abc3, { specular: 0xbbeeff });
-box(garden, grass, 0, -0.2, 39, 60, 0.36, 35);
+box(garden, grass, 0, -0.2, 41.25, 60, 0.36, 39.5);
 box(garden, trim, 0, -0.07, 37, 12, 0.14, 27);
 cyl(garden, buff, 0, 0.025, 39, 10, 0.06, 10, 64);
 for (const r of [5, 9.6]) ring(garden, bronze, 0, 0.058, 39, r, 0.065);
@@ -1618,10 +1625,10 @@ for (const s of [-1, 1]) {
       box(garden, bronze, x, 0.3, z + dz, 0.8, 0.6, 0.14);
     block(x, z, 1.3, 4);
   }
-  for (let i = 0; i < 6; i++) {
-    const x = s * (2 + i * 3.7);
-    cyl(garden, wood, x, 2, 53, 0.28, 4);
-    ball(garden, leaf, x, 4, 53, 2.95, 3 + (i % 3), 2.6);
+  for (let i = 1; i < 6; i++) {
+    const x = s * (2 + i * 3.7), z = i===1 ? 59.3 : 53;
+    cyl(garden, wood, x, 2, z, 0.28, 4);
+    ball(garden, leaf, x, 4, z, 2.95, 3 + (i % 3), 2.6);
   }
 }
 box(garden, ivory, 0, 10.5, 24, 9, 9, 0.6);
@@ -1629,20 +1636,21 @@ box(garden, gold, 0, 6, 24, 9.7, 0.24, 0.96);
 print(garden, "地球生态花园", 0, 7, 23.62, 6, 1.46).rotation.y = pi;
 print(garden, "地 球 自 然 博 物 馆", 0, 7.9, 24.42, 10, 2.14);
 for (const s of [-1, 1]) {
-  for (const z of [32, 40, 45]) tree(garden, s * 9.82, z, 5.25, true);
+  for (const z of [32, 40, 45]) tree(garden, s*9.82,z,5.25,true);
 }
 const greenhouse = flat(0x8cd8de, {
   transparent: true,
-  opacity: 0.28,
+  opacity: 0.18,
   side: T.DoubleSide,
+  depthWrite:false,
 });
 const roof = mesh(
   garden,
-  new T.CylinderGeometry(5, 5, 5, 36, 1, true, 0, pi),
+  new T.CylinderGeometry(5, 5, 8, 36, 1, true, 0, pi),
   greenhouse,
   0,
   0,
-  53.5,
+  55,
 );
 roof.rotation.x = pi / 2;
 roof.rotation.y = pi / 2;
@@ -1652,14 +1660,182 @@ for (let n = 0; n <= 12; n++) {
     garden,
     bronze,
     v(5 * Math.cos(a), 5 * Math.sin(a), 51),
-    v(5 * Math.cos(a), 5 * Math.sin(a), 56),
+    v(5 * Math.cos(a), 5 * Math.sin(a), 59),
     0.05,
   );
 }
-for (let i = 0; i < 9; i++) {
-  const arch = group(garden, 0, 0, 51 + i * 0.6);
+for (let i = 0; i < 11; i++) {
+  const arch = group(garden, 0, 0, 51 + i * 0.8);
   mesh(arch, new T.TorusGeometry(5, 0.084, 6, 60, pi), bronze, 0, 0, 0);
 }
+// Two compact botanical exhibits, outside the main entrance path.
+function flowerPetal(p,mat,angle,length,width,cup,offset=0){
+  const pos=[],uv=[],idx=[]; const rows=10,cols=8;
+  for(let i=0;i<=rows;i++){
+    const t=i/rows,profile=Math.pow(Math.sin(pi*t),.65);
+    for(let j=0;j<=cols;j++){
+      const q=j/cols*2-1;
+      pos.push(q*width*profile,offset+length*t,cup*t*t+width*.27*q*q*profile+width*.035*Math.cos(q*9+t*5)*profile);uv.push(j/cols,t);
+    }
+  }
+  for(let i=0;i<rows;i++)for(let j=0;j<cols;j++){const a=i*(cols+1)+j;idx.push(a,a+1,a+cols+1,a+1,a+cols+2,a+cols+1)}
+  const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));geo.setIndex(idx);geo.computeVertexNormals();
+  const o=mesh(p,geo,mat,0,0,0);o.rotation.z=angle;return o;
+}
+const flowerColors=[0xf1a1b1,0xe66d93,0xca3d70,0xf9c8d3,0xf5e4ed,0xfaf1f2,0xb14791,0xf9ca54].map(color=>lit(color,{side:T.DoubleSide,shininess:22}));
+const plantGreen=lit(0x32683c,{side:T.DoubleSide}),plantLight=lit(0x587d36,{side:T.DoubleSide}),soil=lit(0x49382b),ceramic=lit(0x356a62,{shininess:43});
+function botanicalLeaf(parent,start,end,width,mat){
+  const d=end.clone().sub(start),o=ball(parent,mat,...start.clone().lerp(end,.5).toArray(),width,d.length()/2,.034);
+  o.quaternion.setFromUnitVectors(v(0,1,0),d.normalize()); return o;
+}
+function plantStand(x,z,title){
+  const p=group(garden,x,0,z);p.rotation.y=x<0?2.35:-2.35;
+  cyl(p,bronze,0,.12,0,.86,.24,.92,32);cyl(p,trim,0,.37,0,.9,.28,.83,32);
+  cyl(p,ceramic,0,.76,0,.45,.53,.66,32);cyl(p,soil,0,1.035,0,.60,.035,.60,32);
+  ring(p,gold,0,1.025,0,.645,.022);print(p,title,0,.37,.90,1.42,.28);
+  block(x,z,2.02,2.02);return p;
+}
+const peony=plantStand(-2.65,53.55,'洛 阳 牡 丹');
+for(const [x,y,z,s] of [[-.31,1.82,.0,.78],[.23,1.88,.08,.88],[.02,2.18,-.14,1.0]]){
+  const root=v(x*.12,1.03,z*.12),tip=v(x,y,z);rod(peony,plantGreen,root,tip,.025);
+  for(let k=0;k<3;k++){
+    const a=k*2.4+x*4,start=root.clone().lerp(tip,.25+k*.16),end=start.clone().add(v(Math.cos(a)*.43,.20,Math.sin(a)*.37));
+    botanicalLeaf(peony,start,end,.105,k%2?plantLight:plantGreen);
+    for(const side of [-1,1])botanicalLeaf(peony,start.clone().lerp(end,.40),end.clone().add(v(side*.12,-.045,side*.10)),.066,plantGreen);
+  }
+  const bloom=group(peony,x,y,z);bloom.rotation.x=-.80;bloom.rotation.y=x*.3;bloom.scale.setScalar(s);
+  for(const [count,len,w,cup,color,base] of [[11,.37,.145,.085,0,.035],[10,.30,.115,.135,1,.028],[8,.22,.092,.175,0,.015],[7,.15,.067,.195,2,.006]]){
+    for(let i=0;i<count;i++)flowerPetal(bloom,flowerColors[(i%4===0&&color===0)?3:color],2*pi*i/count+len*2,len,w,cup,base);
+  }
+  for(let j=0;j<11;j++)ball(bloom,flowerColors[7],.056*Math.cos(j*2.4),.056*Math.sin(j*2.4),.135,.020,.020,.026);
+}
+const orchid=plantStand(2.65,53.55,'蝴 蝶 兰');
+for(let i=0;i<7;i++){
+  const a=i*2.399,end=v(Math.cos(a)*(.43+i%2*.14),1.18+i%3*.065,Math.sin(a)*(.43+i%2*.14));
+  botanicalLeaf(orchid,v(0,1.05,0),end,.145,i%2?plantLight:plantGreen);
+}
+for(const side of [-1,1]){
+  const curve=new T.QuadraticBezierCurve3(v(side*.08,1.05,0),v(side*.20,2.67,-.10),v(side*.68,2.18,.08));
+  mesh(orchid,new T.TubeGeometry(curve,20,.022,6,false),plantGreen,0,0,0);
+  for(let k=0;k<4;k++){
+    const tip=curve.getPoint(.39+k*.18);tip.z+=.10;const bloom=group(orchid,...tip.toArray());
+    bloom.rotation.y=side*.15;bloom.rotation.z=side*(.08+k*.10);bloom.scale.setScalar(1.0-k*.08);
+    for(const a of [0,2*pi/3,4*pi/3])flowerPetal(bloom,flowerColors[4],a,.21,.065,.045);
+    for(const a of [-1.16,1.16])flowerPetal(bloom,flowerColors[5],a,.22,.115,.048);
+    flowerPetal(bloom,flowerColors[6],pi,.135,.052,.085);
+    ball(bloom,flowerColors[7],0,-.035,.071,.032,.033,.032);
+  }
+}
+// Convert the central barrel-vault greenhouse to a walk-in ecological garden.
+const cultureRoom=group(garden,0,0,55);
+const labFrame=lit(0x375854,{shininess:35}),labWhite=lit(0xe8eddd),media=lit(0xcad9ab),bottleGlass=flat(0xd5f8ea,{transparent:true,opacity:.31,side:T.DoubleSide,depthWrite:false});
+box(cultureRoom,trim,0,.025,0,9.92,.05,8.03);
+box(garden,trim,0,.015,50.2,4,.05,1.8);
+// The glass follows the vaulted profile, with a generous central walk-in opening.
+function endGlass(z,x0,x1){
+  const shape=new T.Shape();shape.moveTo(x0,0);shape.lineTo(x1,0);
+  for(let i=0;i<=22;i++){const x=x1+(x0-x1)*i/22;shape.lineTo(x,Math.sqrt(Math.max(0,25-x*x)));}
+  shape.closePath();mesh(cultureRoom,new T.ShapeGeometry(shape),greenhouse,0,0,z);
+}
+endGlass(-4,-5,-1.65);endGlass(-4,1.65,5);endGlass(4,-5,5);
+for(const x of [-1.65,1.65])box(cultureRoom,labFrame,x,1.64,-4,.10,3.28,.12);
+box(cultureRoom,labFrame,0,3.27,-4,3.42,.13,.15);
+const ecogate=print(cultureRoom,'生 态 园',0,3.62,-4.09,3.35,.54);ecogate.rotation.y=pi;
+const labTitle=print(cultureRoom,'植物组织培养实验室',0,2.68,3.78,4.5,.46);labTitle.rotation.y=pi;
+const dendroPetal=lit(0xcddd73,{side:T.DoubleSide}),dendroLip=lit(0xfffae8,{side:T.DoubleSide}),dendroMark=lit(0x974381,{side:T.DoubleSide}),roseRed=lit(0xd82e54,{side:T.DoubleSide}),rosePink=lit(0xf17b94,{side:T.DoubleSide});
+function floweringCulture(bottle,kind,stage,i){
+  if(kind==='dendro'){
+    // Jointed stems and paired-looking alternate leaves, yellow-green orchid blooms.
+    for(const x of [-.033,.035]){
+      const h=.13+stage*.035,top=v(x,h+.065,-.020);rod(bottle,plantGreen,v(x,.07,-.02),top,.011);
+      for(let j=0;j<3+stage;j++){
+        const y=.085+j*(h-.018)/(3+stage),a=j%2?-1:1;
+        botanicalLeaf(bottle,v(x,y,-.02),v(x+a*.063,y+.027,-.012),.017,plantLight);
+        cyl(bottle,dendroMark,x,y,-.02,.0115,.005,.0115,8);
+      }
+      if(stage>0){
+        for(let k=0;k<(stage===2?2:1);k++){
+          const fx=x+(k?-.043:.027),fy=h+.086+k*.046;rod(bottle,plantGreen,top,v(fx,fy,.024),.006);
+          const f=group(bottle,fx,fy,.028);
+          for(let q=0;q<5;q++)flowerPetal(f,dendroPetal,q*2*pi/5,.043,.013,.011);
+          flowerPetal(f,dendroLip,pi,.034,.014,.018);ball(f,dendroMark,0,-.017,.021,.009,.010,.005);
+        }
+      }
+    }
+  }else{
+    const h=.14+stage*.045;rod(bottle,plantGreen,v(0,.07,0),v(0,h+.07,0),.009);
+    for(let j=0;j<4;j++){
+      const y=.095+j*.032,side=j%2?-1:1;
+      botanicalLeaf(bottle,v(0,y,0),v(side*.07,y+.028,0),.029,plantGreen);
+      botanicalLeaf(bottle,v(side*.035,y+.014,0),v(side*.075,y+.008,.023),.016,plantLight);
+    }
+    if(stage>0){
+      const bloom=group(bottle,0,h+.075,.005);bloom.rotation.x=-.70;
+      for(const [n,len,w,cup,mat] of [[7,.049,.022,.013,rosePink],[6,.038,.017,.021,roseRed],[5,.026,.014,.030,rosePink],[4,.016,.009,.035,roseRed]]){
+        for(let j=0;j<n;j++)flowerPetal(bloom,mat,j*2*pi/n+len*10,len,w,cup,.004);
+      }
+      if(stage===2){rod(bottle,plantGreen,v(0,.14,0),v(.058,.225,.023),.007);ball(bottle,roseRed,.058,.235,.023,.024,.030,.024);}
+    }
+  }
+}
+function cultureShelf(x,z,angle,kind){
+  const p=group(garden,x,0,z);p.rotation.y=angle;
+  const label=kind==='dendro'?'铁 皮 石 斛':'迷 你 玫 瑰';
+  print(p,label,0,2.39,.34,2.12,.23);
+  for(const x of [-1.03,1.03])box(p,labFrame,x,1.25,0,.065,2.45,.65);
+  for(const [stage,y] of [.48,1.15,1.82].entries()){
+    box(p,labWhite,0,y,0,2.12,.09,.62);box(p,warm,0,y+.49,0,2.06,.035,.31);
+    for(let i=0;i<5;i++){
+      const bottle=group(p,-.79+i*.395,y+.065,0);
+      cyl(bottle,bottleGlass,0,.195,0,.135,.38,.135,12);
+      cyl(bottle,media,0,.04,0,.126,.07,.126,12);cyl(bottle,labWhite,0,.395,0,.144,.035,.144,12);
+      floweringCulture(bottle,kind,stage,i);
+    }
+  }
+}
+cultureShelf(-3.45,57.1,pi/2,'dendro');cultureShelf(3.45,57.1,-pi/2,'rose');
+block(-3.45,57.1,.72,2.2);block(3.45,57.1,.72,2.2);
+// Demonstration bench against the back, visible from the central aisle.
+box(cultureRoom,labWhite,0,.84,3.48,2.75,.12,.86);
+for(const x of [-1.24,1.24])box(cultureRoom,labFrame,x,.42,3.48,.10,.78,.65);
+// A glove-port aseptic demonstration box, not an operating laboratory apparatus.
+const instrumentSteel=lit(0xbfcbd0,{shininess:70,specular:0xe5f6fa}),instrumentDark=lit(0x213a43),gloveMat=lit(0x607d91,{shininess:18}),instrumentGlass=flat(0xc4f6ec,{transparent:true,opacity:.18,side:T.DoubleSide,depthWrite:false});
+const glovebox=group(cultureRoom,-.53,.9,3.49);
+box(glovebox,instrumentSteel,0,.055,0,1.57,.11,.76);
+box(glovebox,instrumentSteel,0,.79,0,1.57,.10,.76);
+box(glovebox,labWhite,0,.42,.36,1.48,.67,.06);
+for(const x of [-.75,.75]){
+  box(glovebox,instrumentGlass,x,.42,0,.025,.68,.72);
+  for(const z of [-.36,.36])box(glovebox,instrumentSteel,x,.42,z,.055,.72,.055);
+}
+const portFace=new T.Shape();portFace.moveTo(-.72,.10);portFace.lineTo(.72,.10);portFace.lineTo(.72,.73);portFace.lineTo(-.72,.73);portFace.closePath();
+for(const x of [-.32,.32]){const hole=new T.Path();hole.absarc(x,.39,.137,0,2*pi,true);portFace.holes.push(hole);}
+mesh(glovebox,new T.ShapeGeometry(portFace,32),instrumentGlass,0,0,-.365);
+for(const x of [-.32,.32]){
+  mesh(glovebox,new T.TorusGeometry(.141,.024,10,32),instrumentDark,x,.39,-.382);
+  mesh(glovebox,new T.TorusGeometry(.163,.009,8,32),instrumentSteel,x,.39,-.389);
+  rod(glovebox,gloveMat,v(x,.39,-.335),v(x*.78,.32,.05),.092);
+  ball(glovebox,gloveMat,x*.78,.31,.11,.071,.078,.105);
+  for(let j=0;j<4;j++)ball(glovebox,gloveMat,x*.78+(j-1.5)*.031,.295,.18,.014,.021,.048);
+  ball(glovebox,gloveMat,x*.78+(x<0?.072:-.072),.32,.12,.03,.025,.060);
+}
+box(glovebox,warm,0,.729,.01,1.38,.023,.11);
+for(const x of [-.16,.15]){cyl(glovebox,instrumentGlass,x,.119,.13,.102,.024,.102,22);cyl(glovebox,media,x,.109,.13,.088,.014,.088,22);}
+print(glovebox,'无 菌 接 种 箱',0,.79,-.389,1.47,.09).rotation.y=pi;
+// Independent small desktop sequencing instrument, with screen and sample drawer.
+const sequencer=group(cultureRoom,.83,.90,3.48);
+box(sequencer,instrumentSteel,0,.31,0,.80,.62,.66);
+box(sequencer,labWhite,0,.64,0,.78,.075,.63);
+box(sequencer,instrumentDark,0,.345,-.337,.67,.47,.028);
+const seqScreen=paint(384,200,(c,w,h)=>{c.fillStyle='#152f38';c.fillRect(0,0,w,h);c.fillStyle='#b9f2de';c.font='bold 24px sans-serif';c.fillText('DNA  /  READY',22,38);for(let j=0;j<4;j++){c.strokeStyle=['#73d19a','#43bfe2','#e69a64','#dd86bb'][j];c.lineWidth=3;c.beginPath();for(let i=0;i<68;i++){const x=18+i*5.0,y=125+j*9-Math.abs(Math.sin(i*.63+j*1.7))*38;if(i)c.lineTo(x,y);else c.moveTo(x,y)}c.stroke();}});
+mesh(sequencer,new T.PlaneGeometry(.53,.276),flat(0xffffff,{map:seqScreen}),0,.425,-.356).rotation.y=pi;
+box(sequencer,labWhite,0,.15,-.358,.55,.11,.027);box(sequencer,instrumentDark,0,.15,-.378,.29,.026,.017);
+ball(sequencer,flat(0x6de2a3),.285,.218,-.363,.018);
+print(sequencer,'基 因 测 序 仪',0,.68,-.342,.76,.11).rotation.y=pi;
+print(cultureRoom,'无菌接种 · 基因测序',0,.78,3.035,2.55,.23).rotation.y=pi;
+block(0,58.48,2.75,.86);
+// Front flanks and rear are physical barriers; the middle doorway stays open.
+block(-3.325,51,3.35,.10);block(3.325,51,3.35,.10);block(0,59,10,.10);
 batch(garden);
 const skeletonDisplay = group(hall, -9.4, 5.18, 5.4);
 skeletonDisplay.rotation.y = 1.55;
@@ -1737,6 +1913,8 @@ print(clamStand,"海洋艺术 · 立体复原",0,.31,1.47,3.0,.26);
 block(5.6,12.1,5.1,4.4);
 
 batch(hall);
+// Invisible hit area matches the existing label, without adding a physical obstacle.
+const gfTouch=mesh(scene,new T.PlaneGeometry(3.9,.86),flat(0xffffff,{transparent:true,opacity:0,depthWrite:false,side:T.DoubleSide}),0,.68,5.02);
 
 const icons = {
   star: "M12 3l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5-5.8-3-5.8 3 1.1-6.5-4.7-4.6 6.5-.9z",
@@ -1825,7 +2003,10 @@ panel.onclick = (e) => {
 function setRoom(i) {
   current = i;
   $("activities").replaceChildren();
-  sites[i].forEach(([label], n) => {
+  $("activities").classList.toggle("botany-actions",i===9||i===0);
+  const activityOrder=i===9?[3,4,5,0,1,2]:i===0?[4,0,1,2,3]:sites[i].map((_,n)=>n);
+  activityOrder.forEach(n => {
+    const [label]=sites[i][n];
     const btn = document.createElement("button");
     btn.textContent = label;
     btn.onclick = () => galleryAction(n);
@@ -2731,8 +2912,8 @@ const staff = [
     style: "cap",
     pose: "welcome",
     greeting:
-      "看看喷泉的水珠，一部分落回池子，一部分会慢慢蒸发。假如你是一滴水，下一站会去哪里？",
-    options: '<button data-go="8">去读雨林手册</button>',
+      "绕过喷泉，走进正对大门的生态园，观察洛阳牡丹和蝴蝶兰，再看看组培室里培养瓶中的小苗如何长大。",
+    options: '<button data-lab="3">牡丹养护</button><button data-lab="4">蝴蝶兰组培</button><button data-lab="5">组培室</button><button data-go="8">去读雨林手册</button>',
   },
 ];
 for (const member of staff) {
@@ -2903,7 +3084,9 @@ let destination = null,
 function updateAction() {
   station = "globe";
   let text = "进入地球内部";
-  if (
+  const botanySpot=current===9?[[-2.65,53.55,3,"洛阳牡丹 · 互动"],[2.65,53.55,4,"蝴蝶兰 · 互动"],[0,57.0,5,"组培室"]].find(([x,z])=>Math.hypot(player.x-x,player.z-z)<2.7):null;
+  if(botanySpot){station="botany-"+botanySpot[2];text=botanySpot[3];}
+  else if (
     !staffButton.hidden &&
     staff[current].root.position.distanceToSquared(player) < 6.25
   ) {
@@ -2926,11 +3109,13 @@ function updateAction() {
           "水的旅行",
         ][current];
   } else {
+    if(Math.abs(player.x)<2.7&&player.z>5.4&&player.z<8.5&&Math.cos(yaw)>.35){station="gf4";text="高分四号";}
     const door = roomInfo.findIndex(
       (r, i) =>
         i && Math.abs(player.x - r.x) < 13 && Math.abs(player.z - r.z) < 3,
     );
-    if (Math.abs(player.x) < 3 && player.z < -6) {
+    if(station==="gf4"){}
+    else if (Math.abs(player.x) < 3 && player.z < -6) {
       station = "lift";
       text = player.y > 3 ? "下行至大厅" : "乘电梯上观景台";
     } else if (player.z > 20 && Math.abs(player.x) < 5 && Math.cos(yaw) < 0) {
@@ -2973,6 +3158,8 @@ $("action").onclick = () => {
   if (seated) go(7);
   else if (station === "staff") talkToStaff();
   else if (station === "map") map();
+  else if (station === "gf4") galleryAction(4);
+  else if (typeof station === "string" && station.startsWith("botany-")) galleryAction(Number(station.slice(7)));
   else if (station === "bronze")
     show(
       "青铜鼎",
@@ -3054,6 +3241,7 @@ view.onpointerup = (e) => {
         .some((hit) => hit.distance < 12 && hit.point.y > 0.08)
     )
       talkToStaff();
+    else if (!current && (ray.intersectObject(gfSatellite,true).some(hit=>hit.distance<22)||ray.intersectObject(gfTouch).some(hit=>hit.distance<8))) galleryAction(4);
     else if (!current && ray.intersectObject(hovering.whale, true).length)
       galleryAction(2);
     else if (!current && ray.intersectObject(earth).length) galleryAction(1);
@@ -3115,8 +3303,8 @@ function height(x, z) {
 function legal(x, z) {
   if (z > 23.28) {
     if (
-      z > 50 ||
-      Math.abs(x) > (z < 25 ? 3.9 : 10.8) ||
+      z > 59.0 ||
+      Math.abs(x) > (z < 25 ? 3.9 : z > 50.7 ? 4.65 : 10.8) ||
       Math.hypot(x, z - 39) < 4.12
     )
       return false;
@@ -3356,6 +3544,13 @@ function galleryAction(index) {
     show("砗磲",
       '<p>原画的米白贝壳、蓝色轮廓和波浪纹，变成了大厅内可绕行观看的三维雕塑。图书馆二楼的儿童原画展区展示找回的原始照片。</p><img alt="砗磲原画照片" src="' + clamSourcePhoto + '" style="display:block;max-width:100%;max-height:42vh;margin:12px auto;border-radius:6px"><p>下图为后来设计的海洋书签展示版：</p><img alt="海洋主题插画及手绘砗磲" src="' + clamArt + '" style="display:block;max-width:100%;max-height:54vh;width:auto;margin:12px auto;border-radius:8px;"><p>砗磲是生活在热带海洋中的大型双壳贝类。这里展出的是艺术复原模型，并不是真实标本。</p><button data-keep-clam>收入自然图鉴</button>');
     return;
+  }
+  if (key === "gf4") {closeActivity=gf4Challenge({show,save:saveFind});return;}
+  if (key === "peony" || key === "orchid") {
+    closeActivity=botanicalGame(key,{show,save:saveFind});return;
+  }
+  if (key === "cultureRoom") {
+    show("植物组织培养实验室", '<p>植物组织培养是利用植物的细胞、组织或器官，在无菌条件下让它们生长成新植株的技术。培养瓶里的培养基提供水分和营养，实验人员观察芽和根的生长，最后让小苗逐步适应瓶外环境。</p><p>蝴蝶兰常用组织培养来繁殖优良品种。左侧展示铁皮石斛的节状茎、黄绿色花和白色唇瓣，右侧展示迷你玫瑰组培苗；在特定条件下，研究者可以诱导部分玫瑰瓶内开花。开花瓶为科普示意，不代表所有组培苗都会在瓶内开花。实验台上摆有双操作口的无菌接种箱和桌面基因测序仪示意模型；测序仪通过读取 DNA 的碱基序列帮助研究植物遗传信息。</p><button class="primary" data-lab="4">挑战 · 蝴蝶兰组培步骤</button>');return;
   }
   if (key === "exhibit") {
     exhibit(current);

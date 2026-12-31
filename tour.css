@@ -752,3 +752,7 @@ body.compat-landscape #trail{order:0;width:auto;max-width:48%;}
 body.compat-landscape #trail button{height:45px}
 body.compat-landscape #host{bottom:74px}
 body.compat-landscape #mission{bottom:74px}
+
+/* Keep all botanical activities usable on narrow phones without moving the joystick. */
+#activities.botany-actions{max-width:94%;overflow-x:auto;overscroll-behavior-x:contain;}
+#activities.botany-actions button{flex:none;}

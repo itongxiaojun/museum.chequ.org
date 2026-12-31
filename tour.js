@@ -42,6 +42,7 @@ export const sites = [
     ["进入地球内部", 50, 55, "core"],
     ["深海潜航", 86, 41, "dive"],
     ["砗磲", 68, 74, "clam"],
+    ["高分四号", 40, 26, "gf4"],
   ],
   [
     ["复原恐龙", 21, 44, "bones"],
@@ -154,6 +155,9 @@ export const sites = [
       "长腿让白鹭能在浅水里行走。它常常静静等候，等小鱼靠近后迅速伸颈捕食。",
       "观察它的腿和喙，猜猜哪里最适合它觅食。",
     ],
+    ["洛阳牡丹", 24, 72, "peony"],
+    ["蝴蝶兰", 68, 32, "orchid"],
+    ["组培室", 65, 82, "cultureRoom"],
   ],
 ];
 export function createGallery({ getRoom, go, action, icon, staff }) {
