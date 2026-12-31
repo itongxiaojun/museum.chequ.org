@@ -936,7 +936,7 @@ let livingClam=null;
 const clamBubbles=[];
 const livingWalls=[];
 let wallFishGeo,wallFishMat;
-function animateOceanWall(gallery, side){
+function animateOceanWall(gallery, side, roomId=6){
   if(!wallFishGeo){
     wallFishGeo=new T.PlaneGeometry(.70,.35);
     const fishMap=paint(128,64,(c)=>{
@@ -964,16 +964,19 @@ function animateOceanWall(gallery, side){
     f.renderOrder=3;
     fish.push(f);
   }
-  livingWalls.push({side,waterMat,school,fish});
+  livingWalls.push({side,roomId,waterMat,water,school,fish});
 }
-function updateOceanWalls(t,active){
+function updateOceanWalls(t,roomId){
   for(const w of livingWalls){
+    const active=w.roomId===roomId;
     w.school.visible=active;
+    w.water.visible=active;
     w.waterMat.uniforms.uTime.value=active?t:0;
     if(!active)continue;
-    const travel=(t*.55+(w.side>0?6:0))%17.8-8.9;
+    const speed=w.roomId===7?.39:.55;
+    const travel=(t*speed+(w.side>0?6:0)+(w.roomId===7?3.1:0))%17.8-8.9;
     w.school.position.x=travel*w.side;
-    w.school.position.y=.8+.45*Math.sin(t*.36+w.side);
+    w.school.position.y=.8+.45*Math.sin(t*.36+w.side)+(w.roomId===7&&w.side>0?.62:0);
     w.school.scale.x=w.side;
     w.fish.forEach((f,i)=>{
       f.position.y=((i%3)-1)*.20+.055*Math.sin(t*1.5+i*.7);
@@ -1470,7 +1473,7 @@ for (let i = 1; i <= 8; i++) {
       gallery.rotation.y = (-s * pi) / 2;
       if (dark) {
         picture(gallery, 4, 0, 0, 0, 14.8, 6.9);
-        if(i===6) animateOceanWall(gallery,s);
+        animateOceanWall(gallery,s,i);
       } else {
         const facts = rooms[i][s > 0 ? 4 : 3];
         const map = paint(1536, 768, (c, w, h) => {
@@ -2905,7 +2908,7 @@ const staff = [
   },
   {
     role: "生态老师",
-    name: "小葛",
+    name: "阿紫老师",
     x: 3.3,
     z: 32.5,
     yaw: 0.57,
@@ -3664,7 +3667,7 @@ function draw(time) {
     animal.rotation.z = 0.07 * Math.cos(t * 0.8);
     animal.children[1].rotation.z = 0.23 * Math.sin(t * 1.1);
   }
-  updateOceanWalls(t,current===6);
+  updateOceanWalls(t,current);
   if(current===6 && livingClam){
     livingClam.userData.clamHinge.rotation.x=-.43-.055*Math.sin(t*.72);
     clamBubbles.forEach((b,k)=>{
